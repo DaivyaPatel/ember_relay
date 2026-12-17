@@ -29,6 +29,7 @@ if sys.platform == "win32":
         ctypes.c_void_p,
     ]
     kernel.CloseHandle.argtypes = [HANDLE]
+    kernel.WaitForSingleObject.argtypes = [HANDLE, DWORD]
 
     # Don't start the requested program until the launcher belongs to our job.
     _LAUNCH = """
@@ -46,12 +47,46 @@ if sys.stdin.buffer.read(1) == b'1':
             ("terminated", DWORD),
         )
 
+    def _members(job: int) -> list[int]:
+        # JobObjectBasicProcessIdList has two DWORDs followed by ULONG_PTRs.
+        capacity = 16
+        while True:
+            ids = (ctypes.c_size_t * capacity)()
+            buffer = ctypes.create_string_buffer(8 + ctypes.sizeof(ids))
+            if kernel.QueryInformationJobObject(
+                job, 3, buffer, ctypes.sizeof(buffer), None
+            ):
+                count = DWORD.from_buffer(buffer, 4).value
+                return list(type(ids).from_buffer(buffer, 8)[:count])
+            error = ctypes.get_last_error()
+            if error != 234:  # ERROR_MORE_DATA
+                raise ctypes.WinError(error)
+            capacity *= 2
+
     def _stop_job(job: int) -> None:
+        handles: list[int] = []
+        try:
+            try:
+                for pid in _members(job):
+                    handle = kernel.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+                    if handle:
+                        handles.append(handle)
+            finally:
+                deadline = time.monotonic() + 5
+                _terminate(job, deadline)
+            for handle in handles:
+                remaining = max(0, int((deadline - time.monotonic()) * 1000))
+                if kernel.WaitForSingleObject(handle, remaining) != 0:
+                    raise TimeoutError("Windows process did not finish exiting")
+        finally:
+            for handle in handles:
+                kernel.CloseHandle(handle)
+
+    def _terminate(job: int, deadline: float) -> None:
         if not kernel.TerminateJobObject(job, 1):
             raise ctypes.WinError(ctypes.get_last_error())
         # Job termination can return before the last descendant releases its handles.
         accounting = _Accounting()
-        deadline = time.monotonic() + 5
         while True:
             if not kernel.QueryInformationJobObject(
                 job, 1, ctypes.byref(accounting), ctypes.sizeof(accounting), None
