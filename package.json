@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "lint": "eslint apps/web --max-warnings 0",
-    "format:check": "prettier --check apps/web eslint.config.mjs package.json tsconfig.json .prettierrc.json",
+    "format:check": "prettier --check .github/workflows apps/web eslint.config.mjs package.json tsconfig.json .prettierrc.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --experimental-strip-types --test \"apps/web/tests/**/*.test.mts\""
   },

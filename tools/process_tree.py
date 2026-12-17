@@ -4,6 +4,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, suppress
@@ -20,6 +21,13 @@ if sys.platform == "win32":
     kernel.OpenProcess.restype = HANDLE
     kernel.AssignProcessToJobObject.argtypes = [HANDLE, HANDLE]
     kernel.TerminateJobObject.argtypes = [HANDLE, DWORD]
+    kernel.QueryInformationJobObject.argtypes = [
+        HANDLE,
+        DWORD,
+        ctypes.c_void_p,
+        DWORD,
+        ctypes.c_void_p,
+    ]
     kernel.CloseHandle.argtypes = [HANDLE]
 
     # Don't start the requested program until the launcher belongs to our job.
@@ -28,6 +36,32 @@ import subprocess, sys
 if sys.stdin.buffer.read(1) == b'1':
     sys.exit(subprocess.call(sys.argv[1:], stdin=subprocess.DEVNULL))
 """
+
+    class _Accounting(ctypes.Structure):
+        _fields_ = (
+            ("times", ctypes.c_longlong * 4),
+            ("page_faults", DWORD),
+            ("total", DWORD),
+            ("active", DWORD),
+            ("terminated", DWORD),
+        )
+
+    def _stop_job(job: int) -> None:
+        if not kernel.TerminateJobObject(job, 1):
+            raise ctypes.WinError(ctypes.get_last_error())
+        # Job termination can return before the last descendant releases its handles.
+        accounting = _Accounting()
+        deadline = time.monotonic() + 5
+        while True:
+            if not kernel.QueryInformationJobObject(
+                job, 1, ctypes.byref(accounting), ctypes.sizeof(accounting), None
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            if accounting.active == 0:
+                return
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Windows job still has active processes")
+            time.sleep(0.01)
 
     def _attach(job: int, pid: int) -> None:
         process_set_quota = 0x0100
@@ -76,8 +110,7 @@ def owned_process(
                 yield child, pool
             finally:
                 try:
-                    if not kernel.TerminateJobObject(job, 1):
-                        raise ctypes.WinError(ctypes.get_last_error())
+                    _stop_job(job)
                 finally:
                     kernel.CloseHandle(job)
         else:
