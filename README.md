@@ -56,22 +56,18 @@ python -c "import cv2; from pyzbar.pyzbar import decode"
 
 ## Local checks
 
-Run these in the core environment.
+With both toolchains installed, run the same checks as the Windows and
+Linux CI jobs from the repository root in the core environment.
 
 ```sh
-python -m ruff check .
-python -m ruff format --check .
-python -m mypy apps packages tests tools
-python -m pytest
-npm run lint
-npm run format:check
-npm run typecheck
-npm test
+python -m tools.check
 ```
 
 Keep browser TypeScript in `apps/web/src` and Node test files under
 `apps/web/tests` with the suffix `.test.mts`. Node runs the tests with
-experimental type stripping. Run the type check separately.
+experimental type stripping. The check command runs type checking before
+the tests and stops at the first failure. Keep live AWS exercises outside
+the offline test suite and invoke them separately.
 
 Build the local wheels without downloading dependencies. Keep one version per package in `dist`. Each smoke check loads just one application and the shared contract with Python socket access blocked.
 
