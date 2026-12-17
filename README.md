@@ -14,12 +14,51 @@ Basera Relay is a winter shelter handoff prototype. The Python packages currentl
 
 Each application depends on the protocol package. Applications cannot import one another. Camera and desk server dependencies belong only in the desk environment.
 
-## Local checks
+## Setup
 
-Use Python 3.13 in an activated virtual environment. Run from the repository root.
+Use CPython 3.13.3 and, for web development, Node 22.14.0 with npm 10.9.2.
+Run from the repository root with the matching interpreters on PATH.
+The locks cover Windows x64 and glibc Linux x64 and ARM64.
+
+Windows PowerShell
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+Raspberry Pi OS (64-bit)
 
 ```sh
-python -m pip install ruff mypy pytest packaging "setuptools>=77" wheel
+uname -m  # expect aarch64
+python3.13 -m venv .venv
+. .venv/bin/activate
+```
+
+Install the core tools in the activated environment. Run `npm ci` separately
+for web development. The Node workspace currently has no dependencies.
+
+```sh
+python -m pip install --only-binary=:all: --require-hashes -r requirements/core.lock
+python -m pip check
+```
+
+For optional QR image work, create a separate environment with
+`python -m venv .runtime/camera`. On Raspberry Pi OS install the system
+decoder with `sudo apt install libzbar0`. The Windows wheel bundles ZBar.
+Use `.runtime/camera/Scripts/python.exe` on Windows or
+`.runtime/camera/bin/python` on Linux in place of `python` below.
+
+```sh
+python -m pip install --only-binary=:all: --require-hashes -r requirements/camera.lock
+python -c "import cv2; from pyzbar.pyzbar import decode"
+```
+
+## Local checks
+
+Run these in the core environment.
+
+```sh
 python -m ruff check .
 python -m ruff format --check .
 python -m mypy apps packages tests
