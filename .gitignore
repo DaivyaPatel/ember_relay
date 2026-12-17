@@ -1,0 +1,15 @@
+docs/
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.sqlite*
+*.db*
+.env
+*.pem
+.aws-sam/
+node_modules/
+dist/
+build/
+*.egg-info/

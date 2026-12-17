@@ -1,0 +1,12 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["apps/cloud/src", "apps/desk/src", "packages/protocol/src"]
+
+[tool.mypy]
+exclude = ["(^|/)build/"]
+mypy_path = "apps/cloud/src,apps/desk/src,packages/protocol/src"
+strict = true
+
+[tool.ruff]
+target-version = "py313"
+extend-exclude = ["docs"]
