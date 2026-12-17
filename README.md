@@ -61,7 +61,7 @@ Run these in the core environment.
 ```sh
 python -m ruff check .
 python -m ruff format --check .
-python -m mypy apps packages tests
+python -m mypy apps packages tests tools
 python -m pytest
 npm run lint
 npm run format:check
