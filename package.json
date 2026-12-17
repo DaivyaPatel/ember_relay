@@ -1,9 +1,23 @@
 {
   "name": "basera-relay",
   "private": true,
+  "scripts": {
+    "lint": "eslint apps/web --max-warnings 0",
+    "format:check": "prettier --check apps/web eslint.config.mjs package.json tsconfig.json .prettierrc.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --test \"apps/web/tests/**/*.test.mts\""
+  },
   "engines": {
     "node": "22.14.0",
     "npm": "10.9.2"
   },
-  "packageManager": "npm@10.9.2"
+  "packageManager": "npm@10.9.2",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
+  }
 }

@@ -1,12 +1,17 @@
 [tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers"
+filterwarnings = ["error"]
 testpaths = ["tests"]
 pythonpath = ["apps/cloud/src", "apps/desk/src", "packages/protocol/src"]
 
 [tool.mypy]
-exclude = ["(^|/)build/"]
+exclude = ["(^|/)(build|dist|node_modules|docs|\\.runtime|\\.venv)/"]
 mypy_path = "apps/cloud/src,apps/desk/src,packages/protocol/src"
 strict = true
 
 [tool.ruff]
 target-version = "py313"
-extend-exclude = ["docs", ".runtime"]
+extend-exclude = ["docs", ".runtime", ".aws-sam"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "SIM", "RUF"]

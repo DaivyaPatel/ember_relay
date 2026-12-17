@@ -35,8 +35,8 @@ python3.13 -m venv .venv
 . .venv/bin/activate
 ```
 
-Install the core tools in the activated environment. Run `npm ci` separately
-for web development. The Node workspace currently has no dependencies.
+Install the core tools in the activated environment. Use `npm ci` at the
+repository root to install the locked web development tools.
 
 ```sh
 python -m pip install --only-binary=:all: --require-hashes -r requirements/core.lock
@@ -63,7 +63,15 @@ python -m ruff check .
 python -m ruff format --check .
 python -m mypy apps packages tests
 python -m pytest
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
 ```
+
+Keep browser TypeScript in `apps/web/src` and Node test files under
+`apps/web/tests` with the suffix `.test.mts`. Node runs the tests with
+experimental type stripping. Run the type check separately.
 
 Build the local wheels without downloading dependencies. Keep one version per package in `dist`. Each smoke check loads just one application and the shared contract with Python socket access blocked.
 
