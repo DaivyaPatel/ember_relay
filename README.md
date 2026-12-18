@@ -37,8 +37,16 @@ period and is limited to 512 ASCII characters.
 receiving endpoint. The callback receives the original body and signature as
 bytes and must return `True` for a valid signature. Invalid framing or a
 negative result raises `EnvelopeError`. Verifier exceptions propagate.
-Only parse the returned bytes after this step. The caller must still check
-the message type, shift and ticket before making any changes.
+Use the typed entry points for handoffs. Both require the current approved
+shift and a verifier bound to the expected authority's trusted public key.
+
+- The desk calls `verify_pass(token, active=shift, verify_cloud=check_cloud)`.
+- Dispatch calls `verify_receipt(token, active=shift, verify_desk=check_desk,
+  expected_ticket=ticket)` using the ticket from the stored allocation.
+
+Both require a compact five-string JSON array for the active site, shift
+and R1. Handle `MessageError.reason` for manual review. Never log the raw
+QR text. Successful validation does not write a visit or confirm an arrival.
 
 ## Setup
 
