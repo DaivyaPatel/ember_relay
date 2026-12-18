@@ -8,7 +8,7 @@ Ember Relay is a winter shelter handoff prototype. The Python packages currently
 | apps/desk | Local callable `ember_desk.handlers.health` |
 | packages/protocol | Shared `PROTOCOL_VERSION`, `Position`, `Manifest` and `ApprovedShift` from `ember_protocol` |
 | apps/web | Browser client |
-| infra | Deployment configuration |
+| infra | [SAM stack and authenticated health check](infra/README.md) |
 | tools | Development commands |
 | tests | Package boundaries and isolated wheel checks |
 
