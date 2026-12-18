@@ -54,6 +54,20 @@ python -m pip install --only-binary=:all: --require-hashes -r requirements/camer
 python -c "import cv2; from pyzbar.pyzbar import decode"
 ```
 
+## Environment diagnostics
+
+Run `python -m tools.doctor` from the core environment. It checks Python,
+Node and npm against the pins, commits and reads back a temporary SQLite
+record, and checks the separate ZBar installation. Use `--storage PATH`
+to test an existing data directory. Only core versions and storage affect
+the exit code. Optional checks report their own status.
+
+| Option | What it checks |
+| --- | --- |
+| `--camera` | Opens and releases camera 0 with OpenCV on this machine. Browser permissions still require a browser check. |
+| `--pi HOST` | Tests TCP port 22 on the specified Pi without logging in or verifying host identity. |
+| `--aws` | Checks the SAM CLI and calls STS using the active AWS profile or environment. This does not verify deployment permissions. |
+
 ## Local checks
 
 With both toolchains installed, run the same checks as the Windows and
