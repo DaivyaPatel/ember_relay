@@ -27,6 +27,19 @@ load it with `Manifest.from_json` to preserve the same shift ID.
 immutable manifest. This checks agreement only. Authentication, shift
 activation and preventing reuse of an old shift require separate controls.
 
+## Signed QR transport
+
+Use `basera_protocol.encode_envelope(body, signature)` with the exact signed
+bytes. The QR text contains two unpadded base64url fields separated by one
+period and is limited to 512 ASCII characters.
+
+`verify_envelope(token, verify)` requires a trusted verifier selected by the
+receiving endpoint. The callback receives the original body and signature as
+bytes and must return `True` for a valid signature. Invalid framing or a
+negative result raises `EnvelopeError`. Verifier exceptions propagate.
+Only parse the returned bytes after this step. The caller must still check
+the message type, shift and ticket before making any changes.
+
 ## Setup
 
 Use CPython 3.13.3 and, for web development, Node 22.14.0 with npm 10.9.2.
