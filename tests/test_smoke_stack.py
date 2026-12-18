@@ -4,11 +4,47 @@ from pathlib import Path
 
 import pytest
 
+from infra.smoke import index
 from infra.smoke.index import health
 from tools.smoke_stack import ROOT, package
 
 TEMPLATE = json.loads((ROOT / "infra/template.json").read_text(encoding="utf-8"))
 RESOURCES = TEMPLATE["Resources"]
+
+
+def test_operational_limits() -> None:
+    assert RESOURCES["Ledger"]["Properties"]["OnDemandThroughput"] == {
+        "MaxWriteRequestUnits": 10
+    }
+    assert RESOURCES["Gateway"]["Properties"]["DefaultRouteSettings"] == {
+        "ThrottlingBurstLimit": 5,
+        "ThrottlingRateLimit": 2,
+    }
+
+
+def test_safe_failure_logs(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    event = {
+        "body": "raw-body",
+        "headers": {"authorization": "signature", "x-amz-security-token": "session"},
+        "key": "private-key",
+    }
+    assert health(event, None)["statusCode"] == 404
+    event["routeKey"] = "GET /health"
+    assert health(event, None)["statusCode"] == 200
+
+    def fail(request: object) -> dict[str, object]:
+        raise RuntimeError(str(request))
+
+    monkeypatch.setattr(index, "_probe", fail)
+    assert health(event, None) == {"statusCode": 500, "body": "Internal error"}
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert [json.loads(line) for line in captured.out.splitlines()] == [
+        {"category": "unknown_route", "status": 404},
+        {"category": "internal_error", "status": 500},
+    ]
 
 
 def test_deployment_tags_for_generated_resource_ids() -> None:

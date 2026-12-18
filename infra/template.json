@@ -7,6 +7,9 @@
       "Type": "AWS::DynamoDB::Table",
       "Properties": {
         "BillingMode": "PAY_PER_REQUEST",
+        "OnDemandThroughput": {
+          "MaxWriteRequestUnits": 10
+        },
         "AttributeDefinitions": [
           {
             "AttributeName": "pk",

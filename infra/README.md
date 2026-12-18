@@ -77,3 +77,42 @@ exact liveness response using SigV4. It never follows redirects. This
 checks the gateway and Lambda path only. Remove the test invocation grant
 afterward. When deleting the stack, verify key deletion scheduling and
 check for leftover template objects in the CloudFormation bucket.
+
+## Operational checks
+
+The template sets a default stage rate of two requests per second with a
+burst of five. The ledger targets a maximum of ten write request units per
+second. A health GET never writes to the ledger. A gateway 429 demonstrates
+the stage throttle only. Before relying on either setting, compare the
+deployed stage and table with the reviewed template.
+
+Run `python -m pytest -q tests/test_smoke_stack.py` to inject an exception
+locally without adding a public failure route. The test checks the complete
+application log output for success, unknown routes and internal failures.
+The handler returns a generic 500 on a caught exception. Use HTTP status
+counts to detect these failures because the handler returns normally.
+
+For a live review, record the test interval and inspect the stack's
+SmokeLogs group in CloudWatch. Expect seven-day retention, Lambda runtime
+records and only category and status fields in application error records.
+Check for bodies, credentials, keys and session tokens. Record counts and
+categories only. Treat unavailable logs as unverified. Test write limits
+only against disposable data in an approved isolated stack.
+
+## Teardown after the demo
+
+1. Record the region, owner, deadline and physical resource IDs from
+   CloudFormation in a private inventory. Include failed stack attempts.
+   Stop clients, remove temporary invocation grants and reconcile test data.
+2. Confirm the table can be removed and review backups and retention policies.
+   With owner approval delete the stack, keeping its deployment role available
+   until deletion finishes. Investigate failed or skipped deletion events.
+3. Verify removal of the API, function, roles, table and custom log group.
+   Check for retained backups, default Lambda log groups and versioned
+   deployment objects. Confirm ownership before removing any leftovers.
+4. Match the signing key IDs from all attempts against KMS. Record each
+   pending deletion date and verify final removal after the seven-day
+   window. Investigate any enabled orphan with the owner before scheduling
+   deletion. A project tag alone is insufficient evidence of ownership.
+5. Recheck gross billing after usage updates. Keep the inventory open until
+   remaining storage, logs, keys and charges are accounted for.
