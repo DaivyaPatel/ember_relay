@@ -6,13 +6,26 @@ Basera Relay is a winter shelter handoff prototype. The Python packages currentl
 | --- | --- |
 | apps/cloud | Lambda entry point `basera_cloud.handlers.health` |
 | apps/desk | Local callable `basera_desk.handlers.health` |
-| packages/protocol | Shared `basera_protocol.PROTOCOL_VERSION` |
+| packages/protocol | Shared `PROTOCOL_VERSION`, `Position`, `Manifest` and `ApprovedShift` from `basera_protocol` |
 | apps/web | Browser client |
 | infra | Deployment configuration |
 | tools | Development commands |
 | tests | Package boundaries and isolated wheel checks |
 
 Each application depends on the protocol package. Applications cannot import one another. Camera and desk server dependencies belong only in the desk environment.
+
+## Shift contract
+
+Use `Manifest.new` once per synthetic DEMO7 shift. Supply distinct physical
+position IDs for R1 (cloud) and W1 (desk), plus lowercase SHA-256 fingerprints
+of the two public keys in DER SubjectPublicKeyInfo format. Physical IDs use
+1 to 32 uppercase ASCII letters, digits, underscores or hyphens, starting
+with a letter or digit. Share `canonical_bytes()` with the other party and
+load it with `Manifest.from_json` to preserve the same shift ID.
+
+`ApprovedShift` requires both independently supplied digests to match the
+immutable manifest. This checks agreement only. Authentication, shift
+activation and preventing reuse of an old shift require separate controls.
 
 ## Setup
 

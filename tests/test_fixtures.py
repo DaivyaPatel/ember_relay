@@ -21,7 +21,10 @@ def test_repeatable_business_fields(tmp_path: Path) -> None:
         assert first.ticket == second.ticket != other.ticket
         assert first.manifest.cloud_fingerprint == other.manifest.cloud_fingerprint
         assert first.manifest.cloud_fingerprint != first.manifest.desk_fingerprint
-        assert first.manifest.positions == (("R1", "cloud"), ("W1", "desk"))
+        assert [(p.slot, p.owner) for p in first.manifest.positions] == [
+            ("R1", "cloud"),
+            ("W1", "desk"),
+        ]
         requests = {first.request_id(i) for i in range(32)}
         assert len(requests) == 32
         assert requests == {second.request_id(i) for i in range(32)}

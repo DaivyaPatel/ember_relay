@@ -7,11 +7,13 @@ import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import NAMESPACE_URL, UUID, uuid5
+
+from basera_protocol import Manifest, Position
 
 VECTORS = Path(__file__).resolve().parents[1] / "tests/vectors/handoff.json"
 
@@ -19,19 +21,6 @@ VECTORS = Path(__file__).resolve().parents[1] / "tests/vectors/handoff.json"
 def _digest(value: object) -> str:
     data = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(data).hexdigest()
-
-
-@dataclass(frozen=True)
-class Manifest:
-    shift: str
-    cloud_fingerprint: str
-    desk_fingerprint: str
-    site: str = "DEMO7"
-    positions: tuple[tuple[str, str], ...] = (("R1", "cloud"), ("W1", "desk"))
-
-    @property
-    def digest(self) -> str:
-        return _digest(asdict(self))
 
 
 @dataclass
@@ -72,7 +61,13 @@ def _manifest(seed: str) -> Manifest:
         der = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
         return hashlib.sha256(der).hexdigest()
 
-    return Manifest(_digest([seed, "shift"])[:12], fingerprint("P1"), fingerprint("A1"))
+    return Manifest(
+        "DEMO7",
+        _digest([seed, "shift"])[:12],
+        fingerprint("P1"),
+        fingerprint("A1"),
+        (Position("R1", "cloud", "PLACE-01"), Position("W1", "desk", "PLACE-02")),
+    )
 
 
 @contextmanager
