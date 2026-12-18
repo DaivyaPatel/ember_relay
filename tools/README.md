@@ -30,3 +30,19 @@ The seed above matches the public pass and receipt in `tests/vectors`.
 Each uses a separate ephemeral P-256 signer. Only public SPKI keys and signed
 messages are retained. Other seeds generate different business IDs without
 creating signatures. Never register these public keys as deployed authorities.
+
+## Concurrency trials
+
+Call `tools.race.race(count, operation, snapshot, prepare=setup, timeout=15)`
+from a test or a guarded main entry point. Use importable functions or
+picklable partials for setup and operation. Both receive a zero-based worker
+index. Open connections inside workers. A setup failure breaks the barrier
+before any operation starts.
+
+The deadline covers the spawned worker process, including startup. Operations
+return an `Outcome` per index. The caller reads final rows through `snapshot`
+after all workers stop. Give this read its own database or network timeout.
+An operation can commit before timing out. Compare the stored rows with
+`report.outcomes` and assert the expected winner count separately.
+`report.failed` flags execution failures, while conflicts and duplicates
+are ordinary business outcomes.
