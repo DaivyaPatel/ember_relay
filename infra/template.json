@@ -35,7 +35,13 @@
         "Description": "Ember Relay P-256 pass signing",
         "KeySpec": "ECC_NIST_P256",
         "KeyUsage": "SIGN_VERIFY",
-        "PendingWindowInDays": 7
+        "PendingWindowInDays": 7,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "ember-relay"
+          }
+        ]
       }
     },
     "SignerRole": {
@@ -225,6 +231,9 @@
       "Type": "AWS::Serverless::HttpApi",
       "Properties": {
         "StageName": "demo",
+        "Tags": {
+          "Project": "ember-relay"
+        },
         "Auth": {
           "EnableIamAuthorizer": true,
           "DefaultAuthorizer": "AWS_IAM"

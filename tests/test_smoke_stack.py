@@ -11,6 +11,13 @@ TEMPLATE = json.loads((ROOT / "infra/template.json").read_text(encoding="utf-8")
 RESOURCES = TEMPLATE["Resources"]
 
 
+def test_deployment_tags_for_generated_resource_ids() -> None:
+    assert RESOURCES["Gateway"]["Properties"]["Tags"] == {"Project": "ember-relay"}
+    assert RESOURCES["PassKey"]["Properties"]["Tags"] == [
+        {"Key": "Project", "Value": "ember-relay"}
+    ]
+
+
 def test_only_health_route_requires_iam() -> None:
     api = RESOURCES["Gateway"]["Properties"]
     assert api["Auth"] == {"EnableIamAuthorizer": True, "DefaultAuthorizer": "AWS_IAM"}
