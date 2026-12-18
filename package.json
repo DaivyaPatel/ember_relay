@@ -2,6 +2,8 @@
   "name": "basera-relay",
   "private": true,
   "scripts": {
+    "build:scan": "node apps/web/build-scan.mjs",
+    "test:scan": "node apps/web/test-scan.mjs",
     "lint": "eslint apps/web --max-warnings 0",
     "format:check": "prettier --check .github/workflows apps/web tests/vectors eslint.config.mjs package.json tsconfig.json .prettierrc.json",
     "typecheck": "tsc -p tsconfig.json",
@@ -15,9 +17,14 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.8",
+    "@types/qrcode": "1.5.6",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
+    "playwright-core": "1.66.1",
     "prettier": "3.10.3",
+    "qrcode": "1.5.4",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.76.0",
+    "zxing-wasm": "3.1.9"
   }
 }

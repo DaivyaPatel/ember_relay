@@ -168,6 +168,13 @@ The report compares ZBar output from each saved PNG with its original
 bytes. Missing, multiple or altered results fail the run. These counts
 measure software decoding only. No camera or AWS access is involved.
 
+## Two-device browser check
+
+Run `npm run build:scan` to create `apps/web/dist/scan.html`. Open the
+file locally on the laptop and follow the [phone exchange steps](apps/web/README.md).
+With Chrome installed, `npm run test:scan` tests the built page offline using
+generated images and denied camera permission.
+
 ## Environment diagnostics
 
 Run `python -m tools.doctor` from the core environment. It checks Python,

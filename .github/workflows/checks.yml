@@ -26,6 +26,9 @@ jobs:
       - run: "python -m pip install --require-hashes --only-binary=:all: -r requirements/core.lock"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: python -m tools.check
+      - run: npm run build:scan
+      - run: npm run test:scan
+        if: runner.os == 'Linux'
 
   qr-images:
     runs-on: ubuntu-24.04
