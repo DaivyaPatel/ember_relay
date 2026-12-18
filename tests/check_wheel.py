@@ -22,6 +22,7 @@ def main(role: str) -> None:
     assert find_spec(f"basera_{other}") is None
     assert find_spec("tools") is None
     assert find_spec("basera_protocol.signatures") is not None
+    assert find_spec("basera_protocol.trust") is not None
     assert find_spec(f"basera_{role}.signing") is not None
     from basera_protocol import PROTOCOL_VERSION
 
@@ -30,6 +31,7 @@ def main(role: str) -> None:
 
         assert cloud.health({}, None) == {"statusCode": 200, "body": PROTOCOL_VERSION}
     else:
+        assert find_spec("basera_desk.provision") is not None
         from basera_desk import handlers as desk
 
         assert desk.health() == {"protocol": PROTOCOL_VERSION}

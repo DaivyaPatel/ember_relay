@@ -67,6 +67,41 @@ manifest and require P-256 keys.
 The local checks use ephemeral keys and a simulated KMS client. They need
 no AWS credentials. Keep private keys out of source control.
 
+## Desk key provisioning
+
+After core setup, install the protocol and desk packages in the activated
+environment. Run the following from the repository root on the intended
+desk host. The final command creates a persistent key and prompts for a
+passphrase twice. Run it only for first enrollment.
+
+```sh
+python -m pip install --no-index --no-build-isolation --no-deps packages/protocol apps/desk
+python -m basera_desk.provision init .runtime/desk-keys .runtime/desk-public.der
+```
+
+Create the parent directory first if needed. Choose durable, access-controlled
+storage for a real desk. Keep the encrypted private file and its passphrase
+separate. Never send either to dispatch. To recover the public export,
+choose a fresh output path and use the existing store.
+
+```sh
+python -m basera_desk.provision export .runtime/desk-keys .runtime/desk-copy.der
+```
+
+1. Exchange only the public DER files. Obtain the full SHA-256 fingerprints
+   from the trusted operators at the two origins over an independent channel.
+   Do not take the expected fingerprints from the received files.
+2. Before enabling signing, construct `basera_protocol.trust.TrustedKeys`
+   with the approved shift, `cloud_spki`, `desk_spki`, `confirmed_cloud`
+   and `confirmed_desk`. This checks both operator values against the
+   public bytes and the shift manifest. Operators still authenticate each
+   other outside the application.
+3. On startup use `basera_desk.provision.DeskSession(directory, passphrase, trust)`
+   with a Path and passphrase bytes. Use its `sign(ticket)` for receipts.
+   A `KeyReview` error requires staff review. Preserve the original ledger
+   and restore the approved key before opening a new session. Never initialize
+   a replacement to resume an active shift.
+
 ## Setup
 
 Use CPython 3.13.3 and, for web development, Node 22.14.0 with npm 10.9.2.
