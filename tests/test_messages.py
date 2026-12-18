@@ -1,3 +1,4 @@
+import base64
 import json
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -13,6 +14,7 @@ from basera_protocol import (
     verify_pass,
     verify_receipt,
 )
+from basera_protocol.signatures import verifier
 
 from tools.fixtures import VECTORS, trial
 
@@ -48,14 +50,12 @@ def test_reference_handoff(tmp_path: Path) -> None:
     with trial(vectors["seed"], root=tmp_path, mode="test") as case:
         active = _approve(case.manifest)
 
-        # Node verifies the signatures independently. Pin each exact pair here.
-        def cloud(body: bytes, signature: bytes) -> bool:
-            expected: str = messages["P1"]["token"]
-            return encode_envelope(body, signature) == expected
-
-        def desk(body: bytes, signature: bytes) -> bool:
-            expected: str = messages["A1"]["token"]
-            return encode_envelope(body, signature) == expected
+        cloud = verifier(
+            active, "P1", base64.urlsafe_b64decode(messages["P1"]["spki"] + "==")
+        )
+        desk = verifier(
+            active, "A1", base64.urlsafe_b64decode(messages["A1"]["spki"] + "==")
+        )
 
         claim = verify_pass(messages["P1"]["token"], active=active, verify_cloud=cloud)
         receipt = verify_receipt(

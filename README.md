@@ -48,6 +48,25 @@ Both require a compact five-string JSON array for the active site, shift
 and R1. Handle `MessageError.reason` for manual review. Never log the raw
 QR text. Successful validation does not write a visit or confirm an arrival.
 
+## Signing and verification
+
+Install the updated core lock before using the signing modules. Use the
+same approved shift throughout a handoff. Public keys are DER
+SubjectPublicKeyInfo bytes. The adapters check the fingerprints in the
+manifest and require P-256 keys.
+
+- `basera_cloud.signing.PassSigner(shift, kms_client, key_id, cloud_spki)`
+  sends the original pass body to KMS and verifies the returned signature
+  locally before issuing a QR envelope.
+- `basera_desk.signing.ReceiptSigner(shift, desk_key)` accepts an existing
+  private key and signs receipt bodies offline.
+- Call `.sign(ticket)` with a 24-character lowercase hexadecimal ticket.
+  Build verification callbacks with `basera_protocol.signatures.verifier`
+  using `(shift, "P1", cloud_spki)` or `(shift, "A1", desk_spki)`.
+
+The local checks use ephemeral keys and a simulated KMS client. They need
+no AWS credentials. Keep private keys out of source control.
+
 ## Setup
 
 Use CPython 3.13.3 and, for web development, Node 22.14.0 with npm 10.9.2.

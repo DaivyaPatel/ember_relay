@@ -21,6 +21,8 @@ def main(role: str) -> None:
     sys.addaudithook(block_network)
     assert find_spec(f"basera_{other}") is None
     assert find_spec("tools") is None
+    assert find_spec("basera_protocol.signatures") is not None
+    assert find_spec(f"basera_{role}.signing") is not None
     from basera_protocol import PROTOCOL_VERSION
 
     if role == "cloud":
