@@ -1,15 +1,28 @@
 import base64
 import hashlib
+import json
+import shutil
+import sqlite3
+from contextlib import closing
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 from basera_cloud.signing import PassSigner
 from basera_desk.signing import ReceiptSigner
-from basera_protocol import ApprovedShift, Manifest, verify_pass, verify_receipt
+from basera_protocol import (
+    ApprovedShift,
+    HandoffId,
+    Manifest,
+    verify_pass,
+    verify_receipt,
+)
 from basera_protocol.signatures import Signer, signing_body, verifier
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
+
+from tools.runner import run
 
 TICKET = "0123456789abcdef01234567"
 type Key = ec.EllipticCurvePrivateKey
@@ -88,6 +101,90 @@ def test_signed_handoff(keys: tuple[Key, Key]) -> None:
         expected_ticket=claim.ticket,
     )
     assert arrival.ticket == claim.ticket == TICKET
+
+
+def test_resigned_handoff_across_verifiers(
+    keys: tuple[Key, Key], tmp_path: Path
+) -> None:
+    cloud, desk = keys
+    active = approve(cloud, desk)
+    client = Mock()
+
+    def sign_raw(*, Message: bytes, **kwargs: object) -> dict[str, object]:
+        return {
+            "SigningAlgorithm": "ECDSA_SHA_256",
+            "Signature": cloud.sign(Message, ec.ECDSA(hashes.SHA256())),
+        }
+
+    client.sign.side_effect = sign_raw
+    issuer = PassSigner(active, client, "test-key", public(cloud))
+    receiver = ReceiptSigner(active, desk)
+    messages = {}
+    for kind, signer, key in (("P1", issuer, cloud), ("A1", receiver, desk)):
+        tokens = [signer.sign(TICKET) for _ in range(3)]
+        assert len({token.split(".")[0] for token in tokens}) == 1
+        assert len(set(tokens)) == 3
+        tokens.append(tokens[0])
+        messages[kind] = {
+            "spki": base64.urlsafe_b64encode(public(key)).decode().rstrip("="),
+            "tokens": tokens,
+        }
+
+    cloud_check = verifier(active, "P1", public(cloud))
+    desk_check = verifier(active, "A1", public(desk))
+    passes = [
+        verify_pass(token, active=active, verify_cloud=cloud_check).handoff_id
+        for token in messages["P1"]["tokens"]
+    ]
+    receipts = [
+        verify_receipt(
+            token, active=active, verify_desk=desk_check, expected_ticket=TICKET
+        ).handoff_id
+        for token in messages["A1"]["tokens"]
+    ]
+    expected = HandoffId(active.manifest.site, active.manifest.shift, "R1", TICKET)
+    assert passes == receipts == [expected] * 4
+
+    fixture = tmp_path / "public.json"
+    fixture.write_text(json.dumps({"messages": messages}), encoding="utf-8")
+    node = shutil.which("node")
+    assert node is not None
+    script = Path(__file__).resolve().parent / "vectors/verify.mjs"
+    result = run([node, str(script), str(fixture)], cwd=tmp_path, timeout=15)
+    assert result.reason == "exited" and result.returncode == 0, result.stderr
+    assert json.loads(result.stdout.text) == {
+        "P1": [list(identity) for identity in passes],
+        "A1": [list(identity) for identity in receipts],
+    }
+
+    other = verify_pass(issuer.sign("b" * 24), active=active, verify_cloud=cloud_check)
+    assert other.handoff_id != expected
+    _check_local_visits(tmp_path, passes, other.handoff_id)
+
+
+def _check_local_visits(
+    tmp_path: Path, passes: list[HandoffId], conflicting: HandoffId
+) -> None:
+    # Local evidence only. Model one explicit caretaker decision followed by retries.
+    path = tmp_path / "visits.db"
+    with closing(sqlite3.connect(path)) as db:
+        db.execute(
+            "CREATE TABLE visits(site, shift, slot, ticket UNIQUE, PRIMARY KEY(site, shift, slot))"
+        )
+    writes = []
+    for identity in passes:
+        with closing(sqlite3.connect(path)) as db, db:
+            writes.append(
+                db.execute(
+                    "INSERT INTO visits VALUES (?,?,?,?) ON CONFLICT DO NOTHING",
+                    identity,
+                ).rowcount
+            )
+    assert writes == [1, 0, 0, 0]
+    with closing(sqlite3.connect(path)) as db:
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO visits VALUES (?,?,?,?)", conflicting)
+        assert db.execute("SELECT * FROM visits").fetchall() == [tuple(passes[0])]
 
 
 def test_tampering_and_wrong_roles(keys: tuple[Key, Key]) -> None:

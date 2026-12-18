@@ -5,7 +5,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from .envelope import EnvelopeError, verify_envelope
 from .manifest import ApprovedShift
@@ -32,6 +32,15 @@ class MessageError(ValueError):
         super().__init__(reason.value)
 
 
+class HandoffId(NamedTuple):
+    """Shared reservation identity, independent of QR encoding and signer randomness."""
+
+    site: str
+    shift: str
+    slot: Literal["R1"]
+    ticket: str
+
+
 @dataclass(frozen=True, slots=True)
 class Message[K: Kind]:
     kind: K
@@ -39,6 +48,10 @@ class Message[K: Kind]:
     shift: str
     slot: Literal["R1"]
     ticket: str
+
+    @property
+    def handoff_id(self) -> HandoffId:
+        return HandoffId(self.site, self.shift, self.slot, self.ticket)
 
 
 def _validate[K: Kind](

@@ -48,6 +48,13 @@ Both require a compact five-string JSON array for the active site, shift
 and R1. Handle `MessageError.reason` for manual review. Never log the raw
 QR text. Successful validation does not write a visit or confirm an arrival.
 
+After verification, compare `message.handoff_id` across scans. It contains
+the site, shift, slot and ticket. A copied pass and a newly signed copy of
+the same reservation share this identity. A matching receipt refers to
+the same handoff but cannot act as a pass. The code does not identify the
+passenger or authorize another admission. A desk must still check its
+durable visit ledger and obtain caretaker confirmation.
+
 ## Signing and verification
 
 Install the updated core lock before using the signing modules. Use the
