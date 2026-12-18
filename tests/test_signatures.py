@@ -8,19 +8,19 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from basera_cloud.signing import PassSigner
-from basera_desk.signing import ReceiptSigner
-from basera_protocol import (
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, utils
+from ember_cloud.signing import PassSigner
+from ember_desk.signing import ReceiptSigner
+from ember_protocol import (
     ApprovedShift,
     HandoffId,
     Manifest,
     verify_pass,
     verify_receipt,
 )
-from basera_protocol.signatures import Signer, signing_body, verifier
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, utils
+from ember_protocol.signatures import Signer, signing_body, verifier
 
 from tools.runner import run
 

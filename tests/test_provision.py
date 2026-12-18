@@ -6,12 +6,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from basera_desk.provision import KEY_FILE, DeskSession, KeyReview, main, provision
-from basera_protocol import ApprovedShift, Manifest, verify_receipt
-from basera_protocol.signatures import verifier
-from basera_protocol.trust import TrustedKeys, fingerprint
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from ember_desk.provision import KEY_FILE, DeskSession, KeyReview, main, provision
+from ember_protocol import ApprovedShift, Manifest, verify_receipt
+from ember_protocol.signatures import verifier
+from ember_protocol.trust import TrustedKeys, fingerprint
 
 PASSWORD = b"synthetic test only"
 TICKET = "0123456789abcdef01234567"

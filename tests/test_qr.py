@@ -3,8 +3,8 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from basera_protocol import ApprovedShift, Manifest, verify_pass, verify_receipt
-from basera_protocol.signatures import verifier
+from ember_protocol import ApprovedShift, Manifest, verify_pass, verify_receipt
+from ember_protocol.signatures import verifier
 
 from tools import qr_images
 from tools.qr import generate

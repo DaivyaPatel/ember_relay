@@ -1,12 +1,12 @@
-# Basera Relay
+# Ember Relay
 
-Basera Relay is a winter shelter handoff prototype. The Python packages currently expose a protocol version and process liveness handlers. These handlers do not check inventory or connectivity.
+Ember Relay is a winter shelter handoff prototype. The Python packages currently expose a protocol version and process liveness handlers. These handlers do not check inventory or connectivity.
 
 | Directory | Public interface or responsibility |
 | --- | --- |
-| apps/cloud | Lambda entry point `basera_cloud.handlers.health` |
-| apps/desk | Local callable `basera_desk.handlers.health` |
-| packages/protocol | Shared `PROTOCOL_VERSION`, `Position`, `Manifest` and `ApprovedShift` from `basera_protocol` |
+| apps/cloud | Lambda entry point `ember_cloud.handlers.health` |
+| apps/desk | Local callable `ember_desk.handlers.health` |
+| packages/protocol | Shared `PROTOCOL_VERSION`, `Position`, `Manifest` and `ApprovedShift` from `ember_protocol` |
 | apps/web | Browser client |
 | infra | Deployment configuration |
 | tools | Development commands |
@@ -29,7 +29,7 @@ activation and preventing reuse of an old shift require separate controls.
 
 ## Signed QR transport
 
-Use `basera_protocol.encode_envelope(body, signature)` with the exact signed
+Use `ember_protocol.encode_envelope(body, signature)` with the exact signed
 bytes. The QR text contains two unpadded base64url fields separated by one
 period and is limited to 512 ASCII characters.
 
@@ -62,13 +62,13 @@ same approved shift throughout a handoff. Public keys are DER
 SubjectPublicKeyInfo bytes. The adapters check the fingerprints in the
 manifest and require P-256 keys.
 
-- `basera_cloud.signing.PassSigner(shift, kms_client, key_id, cloud_spki)`
+- `ember_cloud.signing.PassSigner(shift, kms_client, key_id, cloud_spki)`
   sends the original pass body to KMS and verifies the returned signature
   locally before issuing a QR envelope.
-- `basera_desk.signing.ReceiptSigner(shift, desk_key)` accepts an existing
+- `ember_desk.signing.ReceiptSigner(shift, desk_key)` accepts an existing
   private key and signs receipt bodies offline.
 - Call `.sign(ticket)` with a 24-character lowercase hexadecimal ticket.
-  Build verification callbacks with `basera_protocol.signatures.verifier`
+  Build verification callbacks with `ember_protocol.signatures.verifier`
   using `(shift, "P1", cloud_spki)` or `(shift, "A1", desk_spki)`.
 
 The local checks use ephemeral keys and a simulated KMS client. They need
@@ -83,7 +83,7 @@ passphrase twice. Run it only for first enrollment.
 
 ```sh
 python -m pip install --no-index --no-build-isolation --no-deps packages/protocol apps/desk
-python -m basera_desk.provision init .runtime/desk-keys .runtime/desk-public.der
+python -m ember_desk.provision init .runtime/desk-keys .runtime/desk-public.der
 ```
 
 Create the parent directory first if needed. Choose durable, access-controlled
@@ -92,18 +92,18 @@ separate. Never send either to dispatch. To recover the public export,
 choose a fresh output path and use the existing store.
 
 ```sh
-python -m basera_desk.provision export .runtime/desk-keys .runtime/desk-copy.der
+python -m ember_desk.provision export .runtime/desk-keys .runtime/desk-copy.der
 ```
 
 1. Exchange only the public DER files. Obtain the full SHA-256 fingerprints
    from the trusted operators at the two origins over an independent channel.
    Do not take the expected fingerprints from the received files.
-2. Before enabling signing, construct `basera_protocol.trust.TrustedKeys`
+2. Before enabling signing, construct `ember_protocol.trust.TrustedKeys`
    with the approved shift, `cloud_spki`, `desk_spki`, `confirmed_cloud`
    and `confirmed_desk`. This checks both operator values against the
    public bytes and the shift manifest. Operators still authenticate each
    other outside the application.
-3. On startup use `basera_desk.provision.DeskSession(directory, passphrase, trust)`
+3. On startup use `ember_desk.provision.DeskSession(directory, passphrase, trust)`
    with a Path and passphrase bytes. Use its `sign(ticket)` for receipts.
    A `KeyReview` error requires staff review. Preserve the original ledger
    and restore the approved key before opening a new session. Never initialize

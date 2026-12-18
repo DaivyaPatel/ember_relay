@@ -15,7 +15,7 @@ PROJECTS = {
 
 
 def forbidden_imports(source: str, role: str) -> set[str]:
-    blocked = {f"basera_{other}" for other in PROJECTS.keys() - {role, "protocol"}}
+    blocked = {f"ember_{other}" for other in PROJECTS.keys() - {role, "protocol"}}
     if role != "desk":
         blocked.update({"cv2", "pyzbar", "fastapi", "numpy"})
     blocked.update({"apps", "tools", "tests", "packages"})
@@ -41,8 +41,8 @@ def test_package_boundaries(role: str) -> None:
         canonicalize_name(Requirement(spec).name)
         for spec in metadata["project"]["dependencies"]
     }
-    expected = set() if role == "protocol" else {"basera-protocol"}
-    assert {name for name in dependencies if name.startswith("basera-")} == expected
+    expected = set() if role == "protocol" else {"ember-protocol"}
+    assert {name for name in dependencies if name.startswith("ember-")} == expected
     if role != "desk":
         assert not dependencies.intersection(
             {
@@ -60,11 +60,11 @@ def test_package_boundaries(role: str) -> None:
 @pytest.mark.parametrize(
     ("role", "source"),
     [
-        ("cloud", "import os, basera_desk.handlers as local"),
-        ("desk", "from basera_cloud import handlers"),
-        ("protocol", "def lazy(): import basera_desk"),
+        ("cloud", "import os, ember_desk.handlers as local"),
+        ("desk", "from ember_cloud import handlers"),
+        ("protocol", "def lazy(): import ember_desk"),
         ("cloud", "from pyzbar.pyzbar import decode"),
-        ("cloud", "from apps.desk.src.basera_desk import handlers"),
+        ("cloud", "from apps.desk.src.ember_desk import handlers"),
         ("protocol", "import tools.runner"),
         ("cloud", "import numpy"),
     ],
@@ -74,6 +74,4 @@ def test_invalid_import_is_detected(role: str, source: str) -> None:
 
 
 def test_shared_contract_allowed() -> None:
-    assert not forbidden_imports(
-        "from basera_protocol import PROTOCOL_VERSION", "cloud"
-    )
+    assert not forbidden_imports("from ember_protocol import PROTOCOL_VERSION", "cloud")

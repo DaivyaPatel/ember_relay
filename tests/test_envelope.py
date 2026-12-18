@@ -5,7 +5,7 @@ from contextlib import closing
 from unittest.mock import Mock
 
 import pytest
-from basera_protocol import (
+from ember_protocol import (
     MAX_TOKEN_LENGTH,
     EnvelopeError,
     encode_envelope,

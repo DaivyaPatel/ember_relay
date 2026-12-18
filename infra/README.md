@@ -20,7 +20,7 @@ python -m tools.aws_check --live --principal "$DEPLOYER_ARN" --owner "$TEARDOWN_
 
 The command checks the caller in Mumbai, queries the account plan and
 positive USD credit balance, then simulates CloudFormation change set and
-stack deletion permissions for `basera-relay` and KMS key creation.
+stack deletion permissions for `ember-relay` and KMS key creation.
 Free Tier and IAM queries use us-east-1. The owner is a required operator
 declaration. Record it separately in the deployment inventory.
 

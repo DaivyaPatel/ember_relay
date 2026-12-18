@@ -15,24 +15,24 @@ def main(role: str) -> None:
         raise RuntimeError("Use python -I -S")
     other = {"cloud": "desk", "desk": "cloud"}[role]
     for package in (role, "protocol"):
-        (wheel,) = Path("dist").glob(f"basera_{package}-*.whl")
+        (wheel,) = Path("dist").glob(f"ember_{package}-*.whl")
         sys.path.insert(0, str(wheel.resolve()))
 
     sys.addaudithook(block_network)
-    assert find_spec(f"basera_{other}") is None
+    assert find_spec(f"ember_{other}") is None
     assert find_spec("tools") is None
-    assert find_spec("basera_protocol.signatures") is not None
-    assert find_spec("basera_protocol.trust") is not None
-    assert find_spec(f"basera_{role}.signing") is not None
-    from basera_protocol import PROTOCOL_VERSION
+    assert find_spec("ember_protocol.signatures") is not None
+    assert find_spec("ember_protocol.trust") is not None
+    assert find_spec(f"ember_{role}.signing") is not None
+    from ember_protocol import PROTOCOL_VERSION
 
     if role == "cloud":
-        from basera_cloud import handlers as cloud
+        from ember_cloud import handlers as cloud
 
         assert cloud.health({}, None) == {"statusCode": 200, "body": PROTOCOL_VERSION}
     else:
-        assert find_spec("basera_desk.provision") is not None
-        from basera_desk import handlers as desk
+        assert find_spec("ember_desk.provision") is not None
+        from ember_desk import handlers as desk
 
         assert desk.health() == {"protocol": PROTOCOL_VERSION}
 

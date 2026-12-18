@@ -1,6 +1,6 @@
 """API Gateway Lambda entry points."""
 
-from basera_protocol import PROTOCOL_VERSION
+from ember_protocol import PROTOCOL_VERSION
 
 
 def health(event: object, context: object) -> dict[str, object]:

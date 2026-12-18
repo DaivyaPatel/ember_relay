@@ -41,7 +41,7 @@ class FakeAWS:
         assert args[-1] == (
             "*"
             if actions == ("kms:CreateKey",)
-            else f"arn:aws:cloudformation:ap-south-1:{ACCOUNT}:stack/basera-relay/*"
+            else f"arn:aws:cloudformation:ap-south-1:{ACCOUNT}:stack/ember-relay/*"
         )
         return {
             "EvaluationResults": [

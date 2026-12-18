@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from basera_protocol import Manifest, Position
+from ember_protocol import Manifest, Position
 
 VECTORS = Path(__file__).resolve().parents[1] / "tests/vectors/handoff.json"
 
@@ -50,7 +50,7 @@ class Trial:
         return "team-" + _digest([self.manifest.shift, index])[:16]
 
     def request_id(self, index: int) -> UUID:
-        return uuid5(NAMESPACE_URL, f"basera:test:{self.actor(index)}:R1")
+        return uuid5(NAMESPACE_URL, f"ember:test:{self.actor(index)}:R1")
 
 
 def _manifest(seed: str) -> Manifest:
@@ -77,7 +77,7 @@ def trial(
     """Create separate on-disk databases so each worker can open its own connection."""
     if (
         mode != "test"
-        or os.environ.get("BASERA_MODE", "test") != "test"
+        or os.environ.get("EMBER_MODE", "test") != "test"
         or "AWS_LAMBDA_FUNCTION_NAME" in os.environ
     ):
         raise RuntimeError("Synthetic trials require test mode")

@@ -5,12 +5,12 @@ import json
 from pathlib import Path
 from tempfile import mkdtemp
 
-from basera_protocol import ApprovedShift, Manifest, encode_envelope, verify_envelope
-from basera_protocol.messages import Kind
-from basera_protocol.signatures import signing_body, verifier
-from basera_protocol.trust import fingerprint
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from ember_protocol import ApprovedShift, Manifest, encode_envelope, verify_envelope
+from ember_protocol.messages import Kind
+from ember_protocol.signatures import signing_body, verifier
+from ember_protocol.trust import fingerprint
 
 from tools.doctor import CAMERA_PYTHON, ROOT
 from tools.runner import run

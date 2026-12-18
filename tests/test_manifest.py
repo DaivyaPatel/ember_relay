@@ -3,7 +3,7 @@ import re
 from dataclasses import FrozenInstanceError, replace
 
 import pytest
-from basera_protocol import ApprovedShift, Manifest, Position
+from ember_protocol import ApprovedShift, Manifest, Position
 
 RESCUE = Position("R1", "cloud", "P1")
 WALK_IN = Position("W1", "desk", "P2")

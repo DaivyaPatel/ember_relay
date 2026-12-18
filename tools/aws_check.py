@@ -13,7 +13,7 @@ from tools.runner import run
 
 ROOT = Path(__file__).resolve().parents[1]
 REGION = "ap-south-1"
-STACK = "basera-relay"
+STACK = "ember-relay"
 STACK_ACTIONS = (
     "cloudformation:CreateChangeSet",
     "cloudformation:DescribeChangeSet",

@@ -59,7 +59,7 @@ def test_injected_clock_and_exception_cleanup(tmp_path: Path) -> None:
     [
         ("deployed", {}),
         ("unknown", {}),
-        ("test", {"BASERA_MODE": "production"}),
+        ("test", {"EMBER_MODE": "production"}),
         ("test", {"AWS_LAMBDA_FUNCTION_NAME": "synthetic"}),
     ],
 )

@@ -3,8 +3,8 @@
 from collections.abc import Mapping
 from typing import Literal, Protocol
 
-from basera_protocol import ApprovedShift, encode_envelope
-from basera_protocol.signatures import signing_body, verifier
+from ember_protocol import ApprovedShift, encode_envelope
+from ember_protocol.signatures import signing_body, verifier
 
 
 class KmsClient(Protocol):

@@ -1,6 +1,6 @@
 """Local desk entry points."""
 
-from basera_protocol import PROTOCOL_VERSION
+from ember_protocol import PROTOCOL_VERSION
 
 
 def health() -> dict[str, str]:

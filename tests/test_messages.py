@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
-from basera_protocol import (
+from ember_protocol import (
     ApprovedShift,
     Manifest,
     MessageError,
@@ -14,7 +14,7 @@ from basera_protocol import (
     verify_pass,
     verify_receipt,
 )
-from basera_protocol.signatures import verifier
+from ember_protocol.signatures import verifier
 
 from tools.fixtures import VECTORS, trial
 

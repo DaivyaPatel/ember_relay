@@ -1,9 +1,9 @@
 """Sign caretaker receipts locally with a provisioned P-256 key."""
 
-from basera_protocol import ApprovedShift, encode_envelope
-from basera_protocol.signatures import signing_body, verifier
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from ember_protocol import ApprovedShift, encode_envelope
+from ember_protocol.signatures import signing_body, verifier
 
 
 class ReceiptSigner:

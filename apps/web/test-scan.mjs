@@ -13,6 +13,8 @@ try {
   });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(pathToFileURL(resolve("apps/web/dist/scan.html")).href);
+  assert.equal(await page.title(), "Ember Relay | Optical test");
+  await page.getByText("Ember Relay", { exact: true }).waitFor();
   const status = page.locator("output");
   await page.locator("#camera").click();
   await page.getByText("Camera unavailable", { exact: false }).waitFor();

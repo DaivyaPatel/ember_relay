@@ -8,10 +8,10 @@ import stat
 import sys
 from pathlib import Path
 
-from basera_protocol.trust import TrustedKeys, fingerprint
 from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from ember_protocol.trust import TrustedKeys, fingerprint
 
 from .signing import ReceiptSigner
 
