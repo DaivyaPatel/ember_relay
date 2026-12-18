@@ -34,6 +34,10 @@ const result = await build({
 const html = await readFile("apps/web/scan.html", "utf8");
 await mkdir("apps/web/dist", { recursive: true });
 await writeFile(
+  "apps/web/dist/sample-pass.png",
+  Buffer.from(samples.P1.image.split(",")[1], "base64"),
+);
+await writeFile(
   "apps/web/dist/scan.html",
   html.replace("/* bundle */", () =>
     result.outputFiles[0].text.replaceAll(/<\/script/gi, "<\\/script"),

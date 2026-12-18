@@ -5,16 +5,27 @@ import { resolve } from "node:path";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const page = await browser.newPage({ offline: true, permissions: [] });
+  const errors = [];
   page.setDefaultTimeout(8000);
   const requests = [];
   page.on("request", (r) => {
     if (/^https?:/.test(r.url())) requests.push(r.url());
   });
-  page.on("pageerror", (e) => console.error(e.message));
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(pathToFileURL(resolve("apps/web/dist/scan.html")).href);
   const status = page.locator("output");
   await page.locator("#camera").click();
   await page.getByText("Camera unavailable", { exact: false }).waitFor();
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  assert.equal(await page.locator("#recovery").getAttribute("open"), "");
+  await page.getByText("request manual review", { exact: false }).waitFor();
+  await page
+    .locator("#photo")
+    .setInputFiles(resolve("apps/web/dist/sample-pass.png"));
+  await page.getByText("Pass matched", { exact: false }).waitFor();
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  assert.equal(await page.locator("#recovery").getAttribute("open"), null);
+  console.log("Offline laptop recovered using saved pass with camera blocked");
   const receipt = await page.locator("#code").getAttribute("src");
   await page.locator("#phone").click();
   const pass = await page.locator("#code").getAttribute("src");
@@ -29,6 +40,8 @@ try {
     console.log(await status.innerText());
   }
   const png = (data) => Buffer.from(data.split(",")[1], "base64");
+  await send(Buffer.from("broken image"), "Could not read");
+  assert.equal(await page.locator("#recovery").getAttribute("open"), "");
   await send(png(receipt), "Receipt matched");
   await send(png(pass), "Different code");
   await page.locator("#desk").click();
@@ -65,6 +78,7 @@ try {
     await send(png(image), expected);
   }
   assert.deepEqual(requests, []);
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
 }

@@ -22,6 +22,7 @@ const camera = element("#camera", HTMLButtonElement);
 const check = element("#check", HTMLButtonElement);
 const stop = element("#stop", HTMLButtonElement);
 const status = element("output", HTMLOutputElement);
+const recovery = element("#recovery", HTMLDetailsElement);
 let phone = false;
 let revision = 0;
 let stream: MediaStream | undefined;
@@ -45,6 +46,7 @@ function closeCamera() {
 }
 function selectRole(isPhone: boolean) {
   closeCamera();
+  recovery.open = !canStream;
   phone = isPhone;
   element("#phone", HTMLButtonElement).setAttribute(
     "aria-pressed",
@@ -105,6 +107,7 @@ async function scan(source: ImageBitmap | HTMLVideoElement, id: number) {
     match: phone ? "Receipt matched · A1" : "Pass matched · P1",
   };
   if (result === "match") closeCamera();
+  recovery.open = result !== "match";
   report(messages[result], result === "match");
 }
 async function start() {
@@ -134,6 +137,7 @@ async function start() {
   } catch {
     if (id === revision) {
       closeCamera();
+      recovery.open = true;
       report("Camera unavailable. Check permissions or use a photo.");
     }
   }
@@ -148,8 +152,10 @@ async function decode(file?: File) {
     if (file) bitmap = await createImageBitmap(file);
     if (id === revision) await scan(bitmap ?? video, id);
   } catch {
-    if (id === revision)
+    if (id === revision) {
+      recovery.open = true;
       report("Could not read this image. Retry with a clear photo.");
+    }
   } finally {
     bitmap?.close();
     if (id === revision) check.disabled = false;
