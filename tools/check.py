@@ -5,6 +5,7 @@ import shutil
 import sys
 from collections.abc import Iterable, Sequence
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from tools.runner import run
 
@@ -28,12 +29,14 @@ def commands() -> list[list[str]]:
     ]
 
 
-def execute(steps: Iterable[Sequence[str]], cwd: Path) -> int:
+def execute(
+    steps: Iterable[Sequence[str]], cwd: Path, *, secrets: Sequence[str] = ()
+) -> int:
     allowed = ("PATH", "PATHEXT", "COMSPEC", "LANG", "SYSTEMDRIVE", "WINDIR")
     inherit = [key for key in allowed if key in os.environ]
-    for step in steps:
-        print(">", Path(step[0]).name, *step[1:], flush=True)
-        result = run(step, cwd=cwd, inherit=inherit, timeout=180)
+    for index, step in enumerate(steps, 1):
+        print(f"Check {index} ({Path(step[0]).name})", flush=True)
+        result = run(step, cwd=cwd, inherit=inherit, timeout=180, secrets=secrets)
         for output in (result.stdout, result.stderr):
             if output.text:
                 print(output.text, end="")
@@ -47,5 +50,42 @@ def execute(steps: Iterable[Sequence[str]], cwd: Path) -> int:
     return 0
 
 
+def check_wheels() -> int:
+    # Stale build output must not mask a missing module.
+    with TemporaryDirectory(dir=ROOT, prefix=".run-") as directory:
+        staging = Path(directory)
+        projects = ["packages/protocol", "apps/cloud", "apps/desk"]
+        for project in projects:
+            shutil.copytree(
+                ROOT / project / "src",
+                staging / project / "src",
+                ignore=shutil.ignore_patterns("*.egg-info", "__pycache__", ".env*"),
+            )
+            shutil.copyfile(
+                ROOT / project / "pyproject.toml", staging / project / "pyproject.toml"
+            )
+        smoke = [sys.executable, "-I", "-S", str(ROOT / "tests/check_wheel.py")]
+        return execute(
+            [
+                [
+                    sys.executable,
+                    "-m",
+                    "pip",
+                    "wheel",
+                    "--no-cache-dir",
+                    "--no-index",
+                    "--no-build-isolation",
+                    "--no-deps",
+                    "-w",
+                    "dist",
+                    *projects,
+                ],
+                [*smoke, "cloud"],
+                [*smoke, "desk"],
+            ],
+            staging,
+        )
+
+
 if __name__ == "__main__":
-    sys.exit(execute(commands(), ROOT))
+    sys.exit(execute(commands(), ROOT) or check_wheels())

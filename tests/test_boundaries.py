@@ -17,12 +17,13 @@ PROJECTS = {
 def forbidden_imports(source: str, role: str) -> set[str]:
     blocked = {f"basera_{other}" for other in PROJECTS.keys() - {role, "protocol"}}
     if role != "desk":
-        blocked.update({"cv2", "pyzbar", "fastapi"})
+        blocked.update({"cv2", "pyzbar", "fastapi", "numpy"})
+    blocked.update({"apps", "tools", "tests", "packages"})
     imports: set[str] = set()
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             imports.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
             imports.add(node.module)
     return {name for name in imports if name.split(".")[0] in blocked}
 
@@ -44,7 +45,15 @@ def test_package_boundaries(role: str) -> None:
     assert {name for name in dependencies if name.startswith("basera-")} == expected
     if role != "desk":
         assert not dependencies.intersection(
-            {"fastapi", "pyzbar", "opencv-python", "opencv-python-headless"}
+            {
+                "fastapi",
+                "pyzbar",
+                "numpy",
+                "opencv-python",
+                "opencv-python-headless",
+                "opencv-contrib-python",
+                "opencv-contrib-python-headless",
+            }
         )
 
 
@@ -55,6 +64,9 @@ def test_package_boundaries(role: str) -> None:
         ("desk", "from basera_cloud import handlers"),
         ("protocol", "def lazy(): import basera_desk"),
         ("cloud", "from pyzbar.pyzbar import decode"),
+        ("cloud", "from apps.desk.src.basera_desk import handlers"),
+        ("protocol", "import tools.runner"),
+        ("cloud", "import numpy"),
     ],
 )
 def test_invalid_import_is_detected(role: str, source: str) -> None:

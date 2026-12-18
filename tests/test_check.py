@@ -26,3 +26,14 @@ def test_no_ambient_credentials(
     log = capsys.readouterr().out
     assert "None None" in log
     assert "synthetic-secret" not in log
+
+
+def test_arguments_and_masked_output_stay_private(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    step = [sys.executable, "-c", "print('sample-value')", "private-argument"]
+    assert execute([step], tmp_path, secrets=["sample-value"]) == 0
+    log = capsys.readouterr().out
+    assert "sample-value" not in log
+    assert "private-argument" not in log
+    assert "************" in log

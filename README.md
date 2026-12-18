@@ -69,7 +69,10 @@ experimental type stripping. The check command runs type checking before
 the tests and stops at the first failure. Keep live AWS exercises outside
 the offline test suite and invoke them separately.
 
-Build the local wheels without downloading dependencies. Keep one version per package in `dist`. Each smoke check loads just one application and the shared contract with Python socket access blocked.
+The check command also builds fresh wheels in temporary storage and tests each
+application with only the shared contract and Python socket access blocked.
+To retain wheels locally, run the following commands with one version per
+package in `dist`.
 
 ```sh
 python -m pip wheel --no-index --no-build-isolation --no-deps -w dist packages/protocol apps/cloud apps/desk
