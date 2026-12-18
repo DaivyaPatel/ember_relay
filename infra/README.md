@@ -8,6 +8,12 @@ Use AWS CLI v2 with Free Tier support, SAM CLI and a trusted, authenticated
 profile. Set `AWS_PROFILE` for the intended operator. Use the IAM user or
 role ARN, including its path, even for a temporary role session.
 
+For an identity and plan check before granting any deployment permissions,
+run `python -m tools.aws_check --live --account-only --principal "$DEPLOYER_ARN"`.
+This requires AWS CLI and `freetier:GetAccountPlanState`. A successful
+account check leaves deployment permissions unverified. Omit
+`--account-only` to run the full baseline below.
+
 ```sh
 python -m tools.aws_check --live --principal "$DEPLOYER_ARN" --owner "$TEARDOWN_OWNER"
 ```

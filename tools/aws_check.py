@@ -38,6 +38,7 @@ def query(region: str, service: str, operation: str, *args: str) -> dict[str, ob
         "PATH",
         "AWS_PROFILE",
         "AWS_CONFIG_FILE",
+        "AWS_LOGIN_CACHE_DIRECTORY",
         "AWS_SHARED_CREDENTIALS_FILE",
         "AWS_ACCESS_KEY_ID",
         "AWS_SECRET_ACCESS_KEY",
@@ -115,7 +116,7 @@ def simulate(
         raise Blocked("Missing IAM decisions")
 
 
-def check(principal: str, call: Query = query) -> str:
+def check_account(principal: str, call: Query) -> tuple[str, str]:
     match = re.fullmatch(
         r"arn:aws:iam::([0-9]{12}):(user|role)/([\w+=,.@/-]+)", principal, re.ASCII
     )
@@ -153,10 +154,15 @@ def check(principal: str, call: Query = query) -> str:
         or not 0 < amount < math.inf
     ):
         raise Blocked("Positive credit balance unconfirmed")
+    return account, f"{kind_of_plan} plan active, reported credits USD {amount}."
+
+
+def check(principal: str, call: Query = query) -> str:
+    account, summary = check_account(principal, call)
     stack = f"arn:aws:cloudformation:{REGION}:{account}:stack/{STACK}/*"
     simulate(call, principal, stack, STACK_ACTIONS)
     simulate(call, principal, "*", ("kms:CreateKey",))
-    return f"{kind_of_plan} plan active, reported credits USD {amount}. Baseline simulation passed."
+    return f"{summary} Baseline simulation passed."
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -165,6 +171,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--live", action="store_true", help="Allow read-only AWS queries"
     )
     parser.add_argument("--principal", help="Expected deployment IAM user or role ARN")
+    parser.add_argument(
+        "--account-only", action="store_true", help="Check identity and plan only"
+    )
     parser.add_argument("--owner", help="Teardown owner")
     args = parser.parse_args(argv)
     print(f"Target {REGION} / {STACK}. No deployment.")
@@ -174,6 +183,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.live:
         print("Offline only. Account and permissions unverified.")
         return 1
+    if args.account_only:
+        if "aws" in missing or not args.principal:
+            print("Account checks require AWS CLI and --principal.")
+            return 1
+        try:
+            _, summary = check_account(args.principal, query)
+        except Blocked as error:
+            print("Blocked:", error)
+            return 1
+        print(summary, "Deployment permissions unverified.")
+        return 0
     if missing or not args.principal or not (args.owner or "").strip():
         print("Live checks require both tools, --principal and --owner.")
         return 1

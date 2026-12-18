@@ -122,6 +122,27 @@ def test_stop_at_first_unverified_permission(decision: dict[str, object]) -> Non
     assert len(api.calls) == 3
 
 
+def test_account_only(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    api = FakeAWS()
+    monkeypatch.setattr(aws, "query", api)
+    monkeypatch.setattr(shutil, "which", lambda name: name if name == "aws" else None)
+    args = ["--account-only", "--principal", ROLE]
+    assert aws.main(args) == 1
+    assert aws.main(["--live", "--account-only"]) == 1
+    assert api.calls == []
+    assert aws.main(["--live", *args]) == 0
+    assert api.calls == ["get-caller-identity", "get-account-plan-state"]
+    output = capsys.readouterr().out
+    assert "FREE plan active" in output
+    assert "Deployment permissions unverified" in output
+    assert ACCOUNT not in output
+    api.identity["Arn"] = f"arn:aws:iam::{ACCOUNT}:root"
+    assert aws.main(["--live", *args]) == 1
+    assert api.calls[-1] == "get-caller-identity"
+
+
 def test_explicit_live_only(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(shutil, "which", lambda name: name)
     monkeypatch.setattr(aws, "check", lambda _: pytest.fail("unexpected AWS call"))

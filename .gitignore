@@ -13,6 +13,7 @@ __pycache__/
 *.p12
 *.pfx
 .aws/
+/AppData/
 *.pem
 .aws-sam/
 node_modules/
