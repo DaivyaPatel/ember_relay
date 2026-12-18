@@ -83,7 +83,8 @@ experimental type stripping. The check command runs type checking before
 the tests and stops at the first failure. Keep live AWS exercises outside
 the offline test suite and invoke them separately.
 
-The check command also builds fresh wheels in temporary storage and tests each
+The check command verifies the public handoff examples in `tests/vectors`
+with Node's crypto library. It builds fresh wheels in temporary storage and tests each
 application with only the shared contract and Python socket access blocked.
 To retain wheels locally, run the following commands with one version per
 package in `dist`.

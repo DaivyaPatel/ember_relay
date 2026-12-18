@@ -13,8 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def commands() -> list[list[str]]:
+    node = shutil.which("node")
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
-    if npm is None:
+    if npm is None or node is None:
         raise FileNotFoundError("Install Node and npm before running checks")
     python = sys.executable
     return [
@@ -26,6 +27,7 @@ def commands() -> list[list[str]]:
         [npm, "run", "format:check"],
         [npm, "run", "typecheck"],
         [npm, "test"],
+        [node, "tests/vectors/verify.mjs"],
     ]
 
 
