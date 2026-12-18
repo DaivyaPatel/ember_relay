@@ -189,6 +189,12 @@ the exit code. Optional checks report their own status.
 | `--pi HOST` | Tests TCP port 22 on the specified Pi without logging in or verifying host identity. |
 | `--aws` | Checks the SAM CLI and calls STS using the active AWS profile or environment. This does not verify deployment permissions. |
 
+## AWS readiness
+
+Run `python -m tools.aws_check` to inspect tool availability offline. It
+returns a nonzero status while live checks are unverified. See the
+[read-only account check](infra/README.md) for prerequisites and limitations.
+
 ## Local checks
 
 With both toolchains installed, run the same checks as the Windows and
