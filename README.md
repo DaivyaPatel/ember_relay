@@ -149,6 +149,25 @@ python -m pip install --only-binary=:all: --require-hashes -r requirements/camer
 python -c "import cv2; from pyzbar.pyzbar import decode"
 ```
 
+## Synthetic QR images
+
+After installing the core and camera environments above, run these commands
+from the core environment. The generator uses the local protocol package
+and runs the image worker in the separate camera environment.
+
+```sh
+python -m pip install --no-index --no-build-isolation --no-deps packages/protocol
+python -m tools.qr
+```
+
+Each run creates an ignored `.runtime/qr-*` directory with 100 synthetic
+pass and receipt pairs, public DER keys, a shift manifest, `inputs.json`
+and `report.json`. The case IDs pair images such as `P1-000.png` and
+`A1-000.png`. These are separate test cases for the same slot.
+The report compares ZBar output from each saved PNG with its original
+bytes. Missing, multiple or altered results fail the run. These counts
+measure software decoding only. No camera or AWS access is involved.
+
 ## Environment diagnostics
 
 Run `python -m tools.doctor` from the core environment. It checks Python,
