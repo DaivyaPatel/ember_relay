@@ -1,3 +1,4 @@
+import json
 from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -10,7 +11,8 @@ from uuid import uuid4
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from ember_cloud.access import Principal, Sessions, Store
+from ember_cloud.access import Principal, Sessions, Store, fields
+from ember_cloud.api import handle
 from ember_cloud.claims import Claim, Conflict, Dispatch, Unavailable
 from ember_cloud.shift import Shift
 from ember_cloud.signing import PassSigner
@@ -250,3 +252,69 @@ def test_lost_response(site: Site, point: str) -> None:
     result = service.claim(a, ORIGIN, c)
     assert committed["ticket"] == result["ticket"]
     assert result == service.claim(a, ORIGIN, c)
+
+
+def test_staff_http(site: Site) -> None:
+    service = dispatch(site)
+
+    def call(
+        role: str, route: str, body: dict[str, str], ticket: str = "", team: str = "A"
+    ) -> tuple[object, Any]:
+        event: dict[str, object] = {
+            "routeKey": route,
+            "headers": {
+                "authorization": "Bearer " + site.grant(role, "desk1", team),
+                "origin": ORIGIN,
+            },
+            "body": json.dumps(body),
+            "pathParameters": {"ticket": ticket},
+        }
+        response = handle(service, event)
+        return response["statusCode"], json.loads(str(response["body"]))
+
+    digest = {"digest": site.shift.m.digest}
+    assert call("dispatch", "POST /ready", digest)[0] == 403
+    assert call("desk", "POST /ready", digest)[0] == 200
+    body = dict(
+        requestId=str(uuid4()),
+        site=site.shift.m.site,
+        shift=site.shift.m.shift,
+        slot="R1",
+    )
+    assert call("control", "POST /claims", body)[0] == 403
+    code, result = call("dispatch", "POST /claims", body)
+    assert code == 200
+    get = "GET /claims/{ticket}"
+    before = service.store.read(service.key)
+    assert call("control", get, {}, "missing")[0] == 404
+    assert call("dispatch", get, {}, result["ref"], "B")[0] == 404
+    assert call("relay", "GET /passes/{ticket}", {}, result["ticket"], "B")[0] == 404
+    assert call("relay", "GET /passes/{ticket}", {}, result["ticket"]) == (200, result)
+    site.now += 300
+    status, summary = call("control", get, {}, result["ref"])
+    assert status == 200 and summary["state"] == "ISSUED" and not summary["fresh"]
+    assert summary["lastContact"] == 1000
+    assert result["ticket"] not in str(summary) and result["passCode"] not in str(
+        summary
+    )
+    assert service.store.read(service.key) == before
+    site.db.update_item(
+        TableName="ledger",
+        Key=service.key,
+        UpdateExpression="SET phase = :p, arrivedAt = :t",
+        ExpressionAttributeValues=fields(**{":p": "ARRIVED"}) | fields(**{":t": 1300}),
+    )
+    assert call("control", get, {}, result["ref"])[1]["arrived"] == 1300
+
+
+def test_pending_read(site: Site) -> None:
+    site.open()
+    service = dispatch(site)
+    service.signer = Mock()
+    service.signer.sign.side_effect = TimeoutError
+    with pytest.raises(Unavailable):
+        service.claim(site.grant("dispatch"), ORIGIN, request(site))
+    row = service.store.read(service.key)
+    status = service.status(site.grant("control"), ORIGIN, row["ref"])
+    assert status["state"] == "PENDING" and status["issued"] is None
+    assert service.store.read(service.key) == row

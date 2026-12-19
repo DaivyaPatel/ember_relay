@@ -159,3 +159,28 @@ class Dispatch:
 
     def retrieve(self, token: str, origin: str, ticket: str) -> dict[str, str]:
         return self._pass(self.shift.sessions.authorize(token, origin, "pass"), ticket)
+
+    def status(self, token: str, origin: str, reference: str) -> dict[str, object]:
+        actor = self.shift.sessions.authorize(token, origin, "status")
+        row = self.store.read(self.key)
+        if (
+            not row
+            or reference not in (row["ref"], row["ticket"])
+            or row["digest"] != self.shift.m.digest
+            or (actor.role != "control" and row["team"] != actor.team)
+        ):
+            raise LookupError
+        state = self.store.read(self.shift.key)
+        if state.get("digest") != self.shift.m.digest:
+            raise Unavailable
+        return {
+            "ref": row["ref"],
+            "team": row["team"],
+            "state": row["phase"],
+            "created": int(row["created"]),
+            "issued": int(row["issuedAt"]) if "issuedAt" in row else None,
+            "arrived": int(row["arrivedAt"]) if "arrivedAt" in row else None,
+            "lastContact": int(state["contact"]) if "contact" in state else None,
+            "fresh": self.shift.fresh(state),
+            "checked": int(self.store.clock()),
+        }
