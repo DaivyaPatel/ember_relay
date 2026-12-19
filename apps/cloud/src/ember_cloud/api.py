@@ -1,8 +1,9 @@
 """HTTP API payload v2 adapter for an already enrolled deployment."""
 
+import hashlib
 import json
 
-from .claims import Claim, Conflict, Dispatch
+from .claims import Claim, Conflict, Dispatch, SigningPending
 
 
 def handle(service: Dispatch, event: dict[str, object]) -> dict[str, object]:
@@ -60,6 +61,32 @@ def handle(service: Dispatch, event: dict[str, object]) -> dict[str, object]:
             return reply(200, "ready")
         if route == "POST /receipts" and set(data) == {"receipt"}:
             return reply(200, service.arrive(token, origin, data["receipt"]))
+        if route == "POST /session" and set(data) == {"role"}:
+            op = {"dispatch": "claim", "relay": "pass", "control": "close"}.get(
+                data["role"]
+            )
+            if not op:
+                raise PermissionError
+            actor = service.shift.sessions.authorize(token, origin, op)
+            if actor.role != data["role"]:
+                raise PermissionError
+            m = service.shift.m
+            scope = hashlib.sha256(
+                f"{m.digest}/{actor.actor}/{actor.team}".encode()
+            ).hexdigest()
+            return reply(
+                200, dict(site=m.site, shift=m.shift, team=actor.team, scope=scope)
+            )
+        if route == "POST /team-pass" and not data:
+            service.shift.sessions.authorize(token, origin, "pass")
+            row = service.store.read(service.key)
+            return reply(200, service.retrieve(token, origin, row["ticket"]))
+        if route == "POST /timeline" and not data:
+            service.shift.sessions.authorize(token, origin, "close")
+            row = service.store.read(service.key)
+            return reply(
+                200, [service.status(token, origin, row["ref"])] if row else []
+            )
         if route == "POST /reconcile" and set(data) == {
             "ticket",
             "digest",
@@ -85,6 +112,8 @@ def handle(service: Dispatch, event: dict[str, object]) -> dict[str, object]:
         return reply(404, "unknown")
     except Conflict:
         return reply(409, "conflict")
+    except SigningPending:
+        return reply(503, "signing_pending")
     except (ValueError, RecursionError):
         return reply(400, "invalid")
     except Exception:

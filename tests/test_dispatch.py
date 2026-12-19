@@ -484,3 +484,40 @@ def test_reconcile_after_lost_response(site: Site, tmp_path: Path) -> None:
     site.shift.close(control, ORIGIN)
     with pytest.raises(site.db.exceptions.TransactionCanceledException):
         site.shift.close(control, ORIGIN)
+
+
+def test_browser_roles(site: Site) -> None:
+    site.open()
+    service = dispatch(site)
+
+    def call(
+        role: str, route: str, data: dict[str, str], team: str = "A"
+    ) -> tuple[object, Any]:
+        result = handle(
+            service,
+            {
+                "routeKey": "POST /" + route,
+                "headers": {
+                    "origin": ORIGIN,
+                    "authorization": "Bearer " + site.grant(role, team=team),
+                },
+                "body": json.dumps(data),
+            },
+        )
+        return result["statusCode"], json.loads(str(result["body"]))
+
+    assert call("dispatch", "session", {"role": "relay"})[0] == 403
+    assert call("relay", "timeline", {})[0] == 403
+    assert call("control", "timeline", {}) == (200, [])
+    scoped = call("dispatch", "session", {"role": "dispatch"})
+    assert scoped[0] == 200 and scoped == call(
+        "dispatch", "session", {"role": "dispatch"}
+    )
+    assert scoped != call("dispatch", "session", {"role": "dispatch"}, "B")
+    c = request(site)
+    result = service.claim(site.grant("dispatch"), ORIGIN, c)
+    assert call("relay", "team-pass", {}) == (200, result)
+    assert call("relay", "team-pass", {}, "B")[0] == 404
+    assert call("control", "team-pass", {})[0] == 403
+    rows = call("control", "timeline", {})[1]
+    assert rows[0]["ref"] == result["ref"] and result["passCode"] not in str(rows)

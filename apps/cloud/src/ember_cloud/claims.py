@@ -20,6 +20,10 @@ class Unavailable(Exception):
     pass
 
 
+class SigningPending(Unavailable):
+    pass
+
+
 @dataclass(frozen=True)
 class Claim:
     request: str
@@ -152,6 +156,8 @@ class Dispatch:
             or row["digest"] != self.shift.m.digest
         ):
             raise LookupError
+        if row["phase"] == "PENDING":
+            raise SigningPending
         if row["phase"] != "ISSUED":
             raise Unavailable
         self._check(row["passCode"], ticket)
