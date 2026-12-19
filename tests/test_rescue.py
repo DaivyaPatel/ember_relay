@@ -1,9 +1,11 @@
 import hashlib
+import multiprocessing
+import os
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
@@ -131,3 +133,67 @@ def test_locked_file(tmp_path: Path) -> None:
         e.rescue.confirm(e.action, e.code())
     assert e.counts() == (0, 0)
     assert e.rescue.confirm(e.action, e.code()).state == "recorded"
+
+
+def crash(
+    path: Path,
+    active: ApprovedShift,
+    cloud: bytes,
+    local: bytes,
+    code: str,
+    receipt: str,
+    after: bool,
+) -> None:
+    desk = Desk(path, active)
+    signer = Mock()
+    signer.sign.return_value = receipt
+    rescue = Rescue(desk, cloud, local, signer)
+    connect = sqlite3.connect
+
+    def db_with_hook(database: str, *, uri: bool, timeout: float) -> sqlite3.Connection:
+        db = connect(database, uri=uri, timeout=timeout)
+
+        def before_commit(statement: str) -> None:
+            if statement == "COMMIT" and not after:
+                os._exit(71)
+
+        db.set_trace_callback(before_commit)
+        return db
+
+    with patch.object(sqlite3, "connect", db_with_hook):
+        rescue.confirm(Action("http://localhost:8765", desk.local_token, True), code)
+        os._exit(72)
+
+
+@pytest.mark.parametrize("after", [False, True])
+def test_process_exit(tmp_path: Path, after: bool) -> None:
+    e = Exercise(tmp_path / "s.db")
+    expected = e.rescue.signer.sign("a" * 24)
+    child = multiprocessing.get_context("spawn").Process(
+        target=crash,
+        args=(
+            e.path,
+            e.active,
+            public(e.cloud),
+            public(e.local),
+            e.code(),
+            expected,
+            after,
+        ),
+    )
+    child.start()
+    try:
+        child.join(20)
+        assert child.exitcode == (72 if after else 71)
+    finally:
+        if child.is_alive():
+            child.kill()
+            child.join(5)
+        child.close()
+    e.open()
+    assert e.counts() == ((1, 1) if after else (0, 0))
+    recovered = e.rescue.confirm(e.action, e.code())
+    assert recovered.state == ("existing" if after else "recorded")
+    if after:
+        assert recovered.receipt == expected
+    assert e.counts() == (1, 1)
