@@ -58,6 +58,8 @@ def handle(service: Dispatch, event: dict[str, object]) -> dict[str, object]:
         if route == "POST /ready" and set(data) == {"digest"}:
             service.shift.ready(token, origin, data["digest"])
             return reply(200, "ready")
+        if route == "POST /receipts" and set(data) == {"receipt"}:
+            return reply(200, service.arrive(token, origin, data["receipt"]))
         if route == "POST /close" and data == {"digest": service.shift.m.digest}:
             service.shift.close(token, origin)
             return reply(200, "closed")

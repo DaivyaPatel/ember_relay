@@ -192,10 +192,7 @@ def test_close_at_transaction(site: Site) -> None:
     assert not service.store.read(service.key)
 
 
-@pytest.mark.parametrize("same", [False, True])
-def test_competition(site: Site, same: bool) -> None:
-    site.open()
-    service = dispatch(site)
+def serialize_provider(site: Site) -> None:
     # Moto shares mutable in-process state. Serialize individual provider calls
     # only, never a full application operation or the signing step.
     lock = Lock()
@@ -209,6 +206,13 @@ def test_competition(site: Site, same: bool) -> None:
 
     for name in ("transact_write_items", "update_item", "get_item"):
         setattr(site.db, name, serialized(getattr(site.db, name)))
+
+
+@pytest.mark.parametrize("same", [False, True])
+def test_competition(site: Site, same: bool) -> None:
+    site.open()
+    service = dispatch(site)
+    serialize_provider(site)
     tokens = [site.grant("dispatch", str(i), str(i)) for i in range(32)]
     shared = request(site)
     start = Barrier(32, timeout=15)
@@ -374,3 +378,50 @@ def test_disconnect_between_promise_and_arrival(site: Site, tmp_path: Path) -> N
     summary = service.status(site.grant("control"), ORIGIN, promise["ref"])
     assert summary["state"] == "ISSUED" and not summary["fresh"]
     assert result.receipt not in json.dumps(summary)
+
+
+def test_authenticated_return(site: Site) -> None:
+    site.open()
+    api = dispatch(site)
+    c = request(site)
+    worker = site.grant("dispatch")
+    api.signer = Mock()
+    api.signer.sign.side_effect = TimeoutError
+    with pytest.raises(Unavailable):
+        api.claim(worker, ORIGIN, c)
+    ticket = api.store.read(api.key)["ticket"]
+    desk = ReceiptSigner(site.shift.trust.active, site.desk)
+    code = desk.sign(ticket)
+    relay = site.grant("relay")
+    with pytest.raises(Conflict):
+        api.arrive(relay, ORIGIN, code)
+    api = dispatch(site)
+    result = api.claim(worker, ORIGIN, c)
+    for invalid in (code[:-6] + "abcdef", desk.sign("0" * 24), result["passCode"]):
+        with pytest.raises(ValueError):
+            api.arrive(relay, ORIGIN, invalid)
+    with pytest.raises(PermissionError):
+        api.arrive(worker, ORIGIN, code)
+    with pytest.raises(LookupError):
+        api.arrive(site.grant("relay", "different", "B"), ORIGIN, code)
+    with pytest.raises(PermissionError):
+        api.arrive(site.grant("delivery", "other"), ORIGIN, code)
+    assert api.store.read(api.key)["phase"] == "ISSUED"
+    site.now += 350
+    tokens = [site.grant("delivery"), relay] * 4
+    serialize_provider(site)
+    start = Barrier(8, timeout=10)
+
+    def upload(token: str) -> dict[str, object]:
+        start.wait()
+        return api.arrive(token, ORIGIN, desk.sign(ticket))
+
+    with ThreadPoolExecutor(8) as pool:
+        responses = list(pool.map(upload, tokens))
+    site.now += 100
+    ack = api.arrive(relay, ORIGIN, code)
+    assert responses == [ack] * 8
+    assert ack["arrivedAt"] == 1350
+    assert api.store.read(api.key)["phase"] == "ARRIVED"
+    with pytest.raises(ValueError):
+        api.arrive(relay, ORIGIN, desk.sign("0" * 24))

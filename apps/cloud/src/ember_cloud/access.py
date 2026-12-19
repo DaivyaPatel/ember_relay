@@ -47,6 +47,7 @@ class Principal:
 _ALLOWED = {
     "dispatch": {"claim", "pass", "status"},
     "relay": {"pass", "receipt"},
+    "delivery": {"receipt", "reconcile"},
     "control": {"status", "close"},
     "desk": {"ready"},
 }

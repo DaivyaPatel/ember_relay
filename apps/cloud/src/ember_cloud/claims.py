@@ -4,7 +4,7 @@ import secrets
 from dataclasses import dataclass
 from uuid import UUID
 
-from ember_protocol import verify_pass
+from ember_protocol import verify_pass, verify_receipt
 from ember_protocol.signatures import verifier
 
 from .access import Principal, fields
@@ -159,6 +159,69 @@ class Dispatch:
 
     def retrieve(self, token: str, origin: str, ticket: str) -> dict[str, str]:
         return self._pass(self.shift.sessions.authorize(token, origin, "pass"), ticket)
+
+    def arrive(self, token: str, origin: str, receipt: str) -> dict[str, object]:
+        actor = self.shift.sessions.authorize(token, origin, "receipt")
+        trust = self.shift.trust
+        if actor.role == "delivery" and actor.actor != self.shift.desk:
+            raise PermissionError
+        row = self.store.read(self.key)
+        if (
+            not row
+            or row["digest"] != self.shift.m.digest
+            or (actor.role == "relay" and row["team"] != actor.team)
+        ):
+            raise LookupError
+        msg = verify_receipt(
+            receipt,
+            active=trust.active,
+            verify_desk=verifier(trust.active, "A1", trust.desk_spki),
+            expected_ticket=row["ticket"],
+        )
+        if msg.handoff_id != (
+            row["siteId"],
+            row["shiftId"],
+            row["slotId"],
+            row["ticket"],
+        ):
+            raise Conflict
+        if row["phase"] == "ISSUED":
+            try:
+                self.store.db.update_item(
+                    TableName=self.store.table,
+                    Key=self.key,
+                    ConditionExpression="phase = :issued AND ticket = :ticket AND digest = :digest AND attribute_not_exists(arrivedAt)",
+                    UpdateExpression="SET phase = :done, arrivedAt = :now",
+                    ExpressionAttributeValues=values(
+                        issued="ISSUED",
+                        ticket=msg.ticket,
+                        digest=self.shift.m.digest,
+                        done="ARRIVED",
+                        now=int(self.store.clock()),
+                    ),
+                )
+            except Exception:
+                # A competing uploader or a lost response may have committed.
+                latest = self.store.read(self.key)
+                if latest.get("phase") != "ARRIVED":
+                    raise Unavailable from None
+            else:
+                latest = self.store.read(self.key)
+            row = latest
+        if (
+            row.get("phase") != "ARRIVED"
+            or row.get("ticket") != msg.ticket
+            or row.get("digest") != self.shift.m.digest
+        ):
+            raise Conflict
+        return dict(
+            site=msg.site,
+            shift=msg.shift,
+            slot=msg.slot,
+            ticket=msg.ticket,
+            state="ARRIVED",
+            arrivedAt=int(row["arrivedAt"]),
+        )
 
     def status(self, token: str, origin: str, reference: str) -> dict[str, object]:
         actor = self.shift.sessions.authorize(token, origin, "status")
