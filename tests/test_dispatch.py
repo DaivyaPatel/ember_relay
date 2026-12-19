@@ -3,6 +3,7 @@ from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from pathlib import Path
 from threading import Barrier, Lock
 from typing import Any
 from unittest.mock import Mock
@@ -16,7 +17,12 @@ from ember_cloud.api import handle
 from ember_cloud.claims import Claim, Conflict, Dispatch, Unavailable
 from ember_cloud.shift import Shift
 from ember_cloud.signing import PassSigner
-from ember_protocol import ApprovedShift, Manifest
+from ember_desk.admission import Action, Desk
+from ember_desk.ledger import ledger, provision
+from ember_desk.rescue import Rescue
+from ember_desk.signing import ReceiptSigner
+from ember_protocol import ApprovedShift, Manifest, verify_receipt
+from ember_protocol.signatures import verifier
 from ember_protocol.trust import TrustedKeys, fingerprint
 
 ORIGIN = "https://staff.example"
@@ -318,3 +324,49 @@ def test_pending_read(site: Site) -> None:
     status = service.status(site.grant("control"), ORIGIN, row["ref"])
     assert status["state"] == "PENDING" and status["issued"] is None
     assert service.store.read(service.key) == row
+
+
+def test_disconnect_between_promise_and_arrival(site: Site, tmp_path: Path) -> None:
+    trust = site.shift.trust
+    path = tmp_path / "night.sqlite"
+    provision(path, trust.active)
+    desk = Desk(path, trust.active)
+    site.open()
+    service = dispatch(site)
+    grant = site.grant("dispatch", "team")
+    c = request(site)
+    promise = service.claim(grant, ORIGIN, c)
+    stored = site.db.get_item(TableName="ledger", Key=service.key, ConsistentRead=True)[
+        "Item"
+    ]
+    assert stored["ref"]["S"] == promise["ref"]
+    assert stored["ticket"]["S"] == promise["ticket"]
+    assert stored["passCode"]["S"] == promise["passCode"]
+    site.now += 601
+    assert not site.shift.fresh(service.store.read(site.shift.key))
+    assert service.claim(grant, ORIGIN, c) == promise
+    action = Action("http://localhost:8765", desk.local_token, True)
+    assert desk.walk_in(action) == "recorded"
+    rescue = Rescue(
+        desk, trust.cloud_spki, trust.desk_spki, ReceiptSigner(trust.active, site.desk)
+    )
+    assert rescue.preview(action, promise["passCode"]).state == "ready"
+    result = rescue.confirm(action, promise["passCode"])
+    assert result.state == "recorded" and result.receipt
+    verify_receipt(
+        result.receipt,
+        active=trust.active,
+        verify_desk=verifier(trust.active, "A1", trust.desk_spki),
+        expected_ticket=promise["ticket"],
+    )
+    with ledger(path, trust.active) as db:
+        assert db.execute(
+            "SELECT slot,ticket FROM visits ORDER BY slot"
+        ).fetchall() == [("R1", promise["ticket"]), ("W1", None)]
+        assert db.execute("SELECT token,pending FROM receipts").fetchall() == [
+            (result.receipt, 1)
+        ]
+    # An offline desk must not imply remote confirmation.
+    summary = service.status(site.grant("control"), ORIGIN, promise["ref"])
+    assert summary["state"] == "ISSUED" and not summary["fresh"]
+    assert result.receipt not in json.dumps(summary)
