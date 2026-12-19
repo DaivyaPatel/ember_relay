@@ -93,10 +93,19 @@ observation supporting each answer. Include contrary evidence.
 - **Stop** the capacity trial if staff cannot maintain separate allocations
   or establish who controls them. Withdraw real capacity claims.
 
-**Current decision — hold the pilot.** Practitioner evidence is missing.
-The two positions are a demo assumption. Before any pilot, replace this
-hold with a written decision, supporting observations, exceptions and
-remaining risks.
+**The decision on 19 December 2026 is to stop the capacity pilot.** No practitioner
+has confirmed who can reserve, release or override either position. In the
+fictional exercise dispatch alone issues R1 and the desk alone records W1.
+A disconnected desk cannot check whether another team has reassigned a
+place. Without an agreed hold and exception process, a fixed quota cannot
+be relied upon. This is a decision under uncertainty. No practitioner has
+rejected the model and no real capacity is claimed.
+
+Keep testing with fictional records only. To reconsider, ask the dispatch
+lead and caretaker to identify who owns each position, who can override
+a hold, what happens to a late arrival and how an unresolved hold crosses
+shifts. Walk through a conflicting claim while disconnected. Require a new
+written decision and separate partner approval before any use with people.
 
 ### Separate fallback if places cannot be reserved
 
