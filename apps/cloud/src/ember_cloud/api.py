@@ -60,6 +60,21 @@ def handle(service: Dispatch, event: dict[str, object]) -> dict[str, object]:
             return reply(200, "ready")
         if route == "POST /receipts" and set(data) == {"receipt"}:
             return reply(200, service.arrive(token, origin, data["receipt"]))
+        if route == "POST /reconcile" and set(data) == {
+            "ticket",
+            "digest",
+            "arrivedAt",
+        }:
+            return reply(
+                200,
+                service.reconcile(
+                    token,
+                    origin,
+                    data["ticket"],
+                    data["digest"],
+                    int(data["arrivedAt"]),
+                ),
+            )
         if route == "POST /close" and data == {"digest": service.shift.m.digest}:
             service.shift.close(token, origin)
             return reply(200, "closed")

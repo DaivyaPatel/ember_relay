@@ -247,3 +247,36 @@ class Dispatch:
             "fresh": self.shift.fresh(state),
             "checked": int(self.store.clock()),
         }
+
+    def reconcile(
+        self, token: str, origin: str, ticket: str, digest: str, arrived: int
+    ) -> dict[str, object]:
+        actor = self.shift.sessions.authorize(token, origin, "reconcile")
+        m = self.shift.m
+        if actor.actor != self.shift.desk or digest != m.digest:
+            raise PermissionError
+        row = self.store.read(self.key)
+        if (
+            row.get("ticket") != ticket
+            or row.get("phase") != "ARRIVED"
+            or row.get("arrivedAt") != str(arrived)
+        ):
+            raise Conflict
+        self.store.db.update_item(
+            TableName=self.store.table,
+            Key=self.key,
+            ConditionExpression="digest = :digest AND phase = :done AND ticket = :ticket AND arrivedAt = :ack",
+            UpdateExpression="SET reconciledAt = :ack",
+            ExpressionAttributeValues=values(
+                digest=digest, done="ARRIVED", ticket=ticket, ack=arrived
+            ),
+        )
+        return dict(
+            site=m.site,
+            shift=m.shift,
+            slot="R1",
+            ticket=ticket,
+            state="ARRIVED",
+            arrivedAt=arrived,
+            reconciled=True,
+        )

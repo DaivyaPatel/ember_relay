@@ -70,12 +70,33 @@ class Shift:
 
     def close(self, token: str, origin: str) -> None:
         self.sessions.authorize(token, origin, "close")
-        self.store.db.update_item(
-            TableName=self.store.table,
-            Key=self.key,
-            ConditionExpression="digest = :digest",
-            UpdateExpression="SET phase = :closed",
-            ExpressionAttributeValues=values(digest=self.m.digest, closed="CLOSED"),
+        table = self.store.table
+        self.store.db.transact_write_items(
+            TransactItems=[
+                {
+                    "ConditionCheck": {
+                        "TableName": table,
+                        "Key": fields(
+                            pk="SHIFT#" + self.m.site + "#" + self.m.shift, sk="R1"
+                        ),
+                        "ConditionExpression": "attribute_not_exists(pk) OR (digest = :digest AND phase = :done AND reconciledAt = arrivedAt)",
+                        "ExpressionAttributeValues": values(
+                            digest=self.m.digest, done="ARRIVED"
+                        ),
+                    }
+                },
+                {
+                    "Update": {
+                        "TableName": table,
+                        "Key": self.key,
+                        "ConditionExpression": "digest = :digest AND phase = :open",
+                        "UpdateExpression": "SET phase = :closed",
+                        "ExpressionAttributeValues": values(
+                            digest=self.m.digest, open="OPEN", closed="CLOSED"
+                        ),
+                    }
+                },
+            ]
         )
 
     def fresh(self, row: dict[str, str]) -> bool:

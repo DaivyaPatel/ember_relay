@@ -19,6 +19,7 @@ from ember_cloud.shift import Shift
 from ember_cloud.signing import PassSigner
 from ember_desk.admission import Action, Desk
 from ember_desk.ledger import ledger, provision
+from ember_desk.outbox import Outbox
 from ember_desk.rescue import Rescue
 from ember_desk.signing import ReceiptSigner
 from ember_protocol import ApprovedShift, Manifest, verify_receipt
@@ -183,6 +184,7 @@ def test_close_at_transaction(site: Site) -> None:
     real = site.db.transact_write_items
 
     def close_first(**kwargs: Any) -> None:
+        site.db.transact_write_items = real
         site.shift.close(site.grant("control"), ORIGIN)
         real(**kwargs)
 
@@ -425,3 +427,60 @@ def test_authenticated_return(site: Site) -> None:
     assert api.store.read(api.key)["phase"] == "ARRIVED"
     with pytest.raises(ValueError):
         api.arrive(relay, ORIGIN, desk.sign("0" * 24))
+
+
+def test_reconcile_after_lost_response(site: Site, tmp_path: Path) -> None:
+    site.open()
+    api = dispatch(site)
+    control = site.grant("control")
+    phone = site.grant("relay")
+    grant = site.grant("delivery")
+    trust = site.shift.trust
+    path = tmp_path / "shift.db"
+    provision(path, trust.active)
+    result = api.claim(site.grant("dispatch"), ORIGIN, request(site))
+    with pytest.raises(site.db.exceptions.TransactionCanceledException):
+        site.shift.close(control, ORIGIN)
+
+    def recover() -> tuple[Desk, str]:
+        desk = Desk(path, trust.active)
+        rescue = Rescue(
+            desk,
+            trust.cloud_spki,
+            trust.desk_spki,
+            ReceiptSigner(trust.active, site.desk),
+        )
+        receipt = rescue.confirm(
+            Action("http://localhost:8765", desk.local_token, True), result["passCode"]
+        ).receipt
+        assert receipt
+        return desk, receipt
+
+    _, original = recover()
+    desk, code = recover()
+    assert original == code
+    initial = api.arrive(phone, ORIGIN, code)
+    assert api.arrive(site.grant("relay", "replacement"), ORIGIN, code) == initial
+
+    def deliver(route: str, payload: dict[str, str]) -> tuple[int, object]:
+        reply = handle(
+            api,
+            {
+                "headers": {"authorization": "Bearer " + grant, "origin": ORIGIN},
+                "routeKey": "POST /" + route,
+                "body": json.dumps(payload),
+            },
+        )
+        return int(str(reply["statusCode"])), json.loads(str(reply["body"]))
+
+    box = Outbox(desk, deliver)
+    assert box.state()["delivery"] == "pending"
+    with pytest.raises(site.db.exceptions.TransactionCanceledException):
+        site.shift.close(control, ORIGIN)
+    box.tick()
+    assert box.state()["arrivedAt"] == initial["arrivedAt"]
+    box.tick()
+    assert box.state()["synced"]
+    site.shift.close(control, ORIGIN)
+    with pytest.raises(site.db.exceptions.TransactionCanceledException):
+        site.shift.close(control, ORIGIN)
