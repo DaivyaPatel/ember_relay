@@ -74,7 +74,15 @@ def test_preview_and_dispute(tmp_path: Path) -> None:
     a = replace(e.action, confirmed=False)
     code = e.code()
     body = signing_body(e.active, "P1", "a" * 24)
-    for bad in ("", "unreadable", e.encode(body.replace(b"DEMO7", b"OTHER"))):
+    stale = body.replace(e.active.manifest.shift.encode(), b"old-shift-id")
+    tampered = code[:-10] + ("a" if code[-10] != "a" else "b") + code[-9:]
+    for bad in (
+        "",
+        "unreadable",
+        tampered,
+        e.encode(stale),
+        e.encode(body.replace(b"DEMO7", b"OTHER")),
+    ):
         assert e.rescue.preview(a, bad) == Result("review")
         assert e.rescue.confirm(e.action, bad) == Result("review")
     for _ in range(3):

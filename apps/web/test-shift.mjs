@@ -70,6 +70,7 @@ try {
           walk = true;
           return reply({ state: "recorded" });
         case "/desk/preview":
+          if (data.code !== pass) return reply({ state: "review" });
           assert.equal(data.code, pass);
           return reply({
             state: recorded ? "already_recorded" : "ready",
@@ -151,6 +152,14 @@ try {
   await see(phone, "does not match");
   const desk = await open("desk");
   desk.on("dialog", (dialog) => dialog.accept());
+  for (const sample of ["tampered", "wrong-site", "old-shift"]) {
+    await desk.locator("summary").click();
+    await desk.locator("textarea").fill(sample);
+    await button(desk, "Check code").click();
+    await see(desk, "Cannot verify. Assist");
+    assert.equal(await button(desk, "Confirm arrival").count(), 0);
+    assert.equal(posts, 0);
+  }
   await button(desk, "Record walk-in").click();
   await see(desk, "already recorded");
   await photo(desk, passImage);

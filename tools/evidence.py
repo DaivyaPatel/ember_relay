@@ -134,6 +134,29 @@ def report(source: Path) -> str:
     return "\n".join([*summary, "", *details]) + "\n"
 
 
+def schedules() -> dict[str, int]:
+    """Each actor reads once, then writes only on its cached positive read."""
+    from itertools import permutations
+
+    outcomes = {}
+    for order in permutations(("read-A", "write-A", "read-B", "write-B")):
+        if any(
+            order.index("read-" + actor) > order.index("write-" + actor)
+            for actor in "AB"
+        ):
+            continue
+        promises: list[str] = []
+        cached = {}
+        for step in order:
+            operation, actor = step.split("-")
+            if operation == "read":
+                cached[actor] = not promises
+            elif cached[actor]:
+                promises.append(actor)
+        outcomes[" ".join(order)] = len(promises)
+    return outcomes
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)

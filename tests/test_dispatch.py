@@ -589,3 +589,82 @@ def test_phone_manual_background_convergence(site: Site, tmp_path: Path) -> None
     assert service.store.read(service.key)["arrivedAt"] == "1000"
     with ledger(file, trust.active) as db:
         assert db.execute("SELECT pending FROM receipts").fetchall() == [(0,)]
+
+
+@pytest.mark.parametrize("trial", range(1, 11))
+def test_atomic_evidence(site: Site, trial: int, tmp_path: Path) -> None:
+    """Run all three boundaries against the same fresh shift."""
+    site.open()
+    api = dispatch(site)
+    grants = [site.grant("dispatch", f"worker-{i}") for i in range(32)]
+    deliveries = [site.grant("delivery"), site.grant("relay")] * 4
+    serialize_provider(site)
+    launch = Barrier(32, timeout=20)
+
+    def reserve(token: str) -> tuple[str, str]:
+        launch.wait()
+        try:
+            return "issued", api.claim(token, ORIGIN, request(site))["passCode"]
+        except Conflict:
+            return "conflict", ""
+        except Unavailable:
+            return "unavailable", ""
+
+    with ThreadPoolExecutor(32) as pool:
+        attempts = list(pool.map(reserve, grants))
+    counts = Counter(k for k, _ in attempts)
+    assert counts == {"issued": 1, "conflict": 31}
+    (winner,) = [i for i, (k, _) in enumerate(attempts) if k == "issued"]
+    rows = site.db.scan(TableName="ledger", ConsistentRead=True)["Items"]
+    (mapping,) = [r for r in rows if r["pk"]["S"].startswith("ACTOR#")]
+    (slot,) = [r for r in rows if r["sk"]["S"] == "R1"]
+    assert (
+        mapping["ticket"] == slot["ticket"] and slot["owner"]["S"] == f"worker-{winner}"
+    )
+    code = attempts[winner][1]
+    assert code == slot["passCode"]["S"]
+    trust = site.shift.trust
+    path = tmp_path / "desk.db"
+    provision(path, trust.active)
+    desk = Desk(path, trust.active)
+    action = Action("http://localhost:8765", desk.local_token, True)
+    rescue = Rescue(
+        desk, trust.cloud_spki, trust.desk_spki, ReceiptSigner(trust.active, site.desk)
+    )
+    admit = Barrier(16, timeout=20)
+
+    def confirm(_: int) -> tuple[str, str | None]:
+        admit.wait()
+        result = rescue.confirm(action, code)
+        return result.state, result.receipt
+
+    with ThreadPoolExecutor(16) as pool:
+        visits = list(pool.map(confirm, range(16)))
+    admissions = Counter(k for k, _ in visits)
+    assert admissions == {"recorded": 1, "existing": 15}
+    (receipt,) = {v for _, v in visits}
+    assert receipt
+    upload = Barrier(8, timeout=20)
+
+    def submit(token: str) -> dict[str, object]:
+        upload.wait()
+        return api.arrive(token, ORIGIN, receipt)
+
+    with ThreadPoolExecutor(8) as pool:
+        responses = list(pool.map(submit, deliveries))
+    assert responses == [responses[0]] * 8
+    with ledger(path, trust.active) as db:
+        assert db.execute("SELECT slot,ticket FROM visits").fetchall() == [
+            ("R1", slot["ticket"]["S"])
+        ]
+        assert db.execute("SELECT pending,token FROM receipts").fetchall() == [
+            (1, receipt)
+        ]
+    final = api.store.read(api.key)
+    assert (
+        final["phase"] == "ARRIVED"
+        and int(final["arrivedAt"]) == responses[0]["arrivedAt"]
+    )
+    print(
+        f"trial={trial} winner={winner} issued={counts['issued']} conflicts={counts['conflict']} errors={counts['unavailable']} new={admissions['recorded']} existing={admissions['existing']} acknowledgements={len(responses)} final={final['phase']}"
+    )

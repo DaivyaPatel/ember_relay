@@ -1,0 +1,362 @@
+[
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 1,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 7.3986000000000445
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 1,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 4.081400000000031
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 1,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 4.1491000000000895
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 1,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 3.932900000000018
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 2,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 4.892600000000016
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 2,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 5.334100000000035
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 2,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 4.513400000000047
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 2,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 3.8501999999999725
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 3,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 4.839500000000044
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 3,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 4.94380000000001
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 3,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 4.962500000000091
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 3,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 4.442400000000134
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 4,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 5.979800000000068
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 4,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 4.819500000000062
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 4,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 5.83640000000014
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 4,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 5.026000000000067
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 5,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 8.544300000000021
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 5,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 8.625500000000102
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 5,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 8.992200000000139
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 5,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 9.59530000000018
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 6,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 8.805900000000065
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 6,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 8.68159999999989
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 6,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 8.323700000000144
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 6,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 10.138799999999947
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 7,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 10.218999999999824
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 7,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 11.806100000000015
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 7,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 9.875099999999975
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 7,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 9.667500000000018
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 8,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 11.361899999999878
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 8,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 13.327000000000226
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 8,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 11.880499999999756
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 8,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 12.75819999999976
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 9,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 15.139200000000073
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 9,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 13.531399999999849
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 9,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 12.648200000000088
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 9,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 13.535600000000159
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "high",
+    "index": 10,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 15.573199999999815
+  },
+  {
+    "source": "generated",
+    "direction": "P1",
+    "condition": "reduced",
+    "index": 10,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 15.784300000000258
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "high",
+    "index": 10,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 18.976500000000215
+  },
+  {
+    "source": "generated",
+    "direction": "A1",
+    "condition": "reduced",
+    "index": 10,
+    "attempts": 1,
+    "outcome": "success",
+    "ms": 19.77350000000024
+  }
+]
