@@ -30,7 +30,7 @@ ORIGIN = "https://staff.example"
 
 
 class Site:
-    def __init__(self, db: Any):
+    def __init__(self, db: Any, table: str = "ledger"):
         self.now = 1000
         self.db = db
         self.cloud = ec.generate_private_key(ec.SECP256R1())
@@ -56,9 +56,7 @@ class Site:
             confirmed_cloud=fingerprint(cloud),
             confirmed_desk=fingerprint(desk),
         )
-        self.sessions = Sessions(
-            Store(db, "ledger", lambda: self.now), ORIGIN, m.digest
-        )
+        self.sessions = Sessions(Store(db, table, lambda: self.now), ORIGIN, m.digest)
         self.shift = Shift(self.sessions, trust, "desk1")
         self.shift.register()
 
@@ -67,6 +65,20 @@ class Site:
 
     def open(self) -> None:
         self.shift.ready(self.grant("desk"), ORIGIN, self.shift.m.digest)
+
+
+def create_table(db: Any, table: str) -> None:
+    db.create_table(
+        TableName=table,
+        KeySchema=[
+            {"AttributeName": "pk", "KeyType": "HASH"},
+            {"AttributeName": "sk", "KeyType": "RANGE"},
+        ],
+        AttributeDefinitions=[
+            {"AttributeName": k, "AttributeType": "S"} for k in ("pk", "sk")
+        ],
+        BillingMode="PAY_PER_REQUEST",
+    )
 
 
 @pytest.fixture
@@ -80,17 +92,7 @@ def site() -> Iterator[Site]:
             aws_access_key_id="testing",
             aws_secret_access_key="testing",
         )
-        db.create_table(
-            TableName="ledger",
-            KeySchema=[
-                {"AttributeName": "pk", "KeyType": "HASH"},
-                {"AttributeName": "sk", "KeyType": "RANGE"},
-            ],
-            AttributeDefinitions=[
-                {"AttributeName": k, "AttributeType": "S"} for k in ("pk", "sk")
-            ],
-            BillingMode="PAY_PER_REQUEST",
-        )
+        create_table(db, "ledger")
         yield Site(db)
 
 
