@@ -1,6 +1,6 @@
 # Ember Relay
 
-Ember Relay is a winter shelter handoff prototype. The Python packages currently expose a protocol version and process liveness handlers. These handlers do not check inventory or connectivity.
+Ember Relay is a winter shelter handoff prototype. [Reproduce the offline handoff](research/walkthrough.md) or review the [shift handover and recovery guide](apps/desk/HANDOVER.md). The deployed health check covers liveness only.
 
 | Directory | Public interface or responsibility |
 | --- | --- |
