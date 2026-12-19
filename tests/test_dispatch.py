@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
-from threading import Barrier, Lock
+from threading import Barrier, Event, Lock
 from typing import Any
 from unittest.mock import Mock
 from uuid import uuid4
@@ -399,7 +399,17 @@ def test_authenticated_return(site: Site) -> None:
         api.arrive(relay, ORIGIN, code)
     api = dispatch(site)
     result = api.claim(worker, ORIGIN, c)
-    for invalid in (code[:-6] + "abcdef", desk.sign("0" * 24), result["passCode"]):
+    prior = replace(site.shift.m, shift="1" * 12)
+    old = ApprovedShift(
+        manifest=prior, cloud_digest=prior.digest, desk_digest=prior.digest
+    )
+    previous = ReceiptSigner(old, site.desk).sign(ticket)
+    for invalid in (
+        previous,
+        code[:-6] + "abcdef",
+        desk.sign("0" * 24),
+        result["passCode"],
+    ):
         with pytest.raises(ValueError):
             api.arrive(relay, ORIGIN, invalid)
     with pytest.raises(PermissionError):
@@ -521,3 +531,59 @@ def test_browser_roles(site: Site) -> None:
     assert call("control", "team-pass", {})[0] == 403
     rows = call("control", "timeline", {})[1]
     assert rows[0]["ref"] == result["ref"] and result["passCode"] not in str(rows)
+
+
+def test_phone_manual_background_convergence(site: Site, tmp_path: Path) -> None:
+    site.open()
+    service = dispatch(site)
+    result = service.claim(site.grant("dispatch"), ORIGIN, request(site))
+    trust = site.shift.trust
+    file = tmp_path / "shift.db"
+    provision(file, trust.active)
+    desk = Desk(file, trust.active)
+    action = Action("http://localhost:8765", desk.local_token, True)
+    rescue = Rescue(
+        desk, trust.cloud_spki, trust.desk_spki, ReceiptSigner(trust.active, site.desk)
+    )
+    code = rescue.confirm(action, result["passCode"]).receipt
+    assert code
+    delivery = site.grant("delivery")
+    phone = site.grant("relay")
+    serialize_provider(site)
+    waiting = Event()
+    release = Event()
+    both = Barrier(2, timeout=8)
+
+    def send(path: str, data: dict[str, str]) -> tuple[int, object]:
+        if path == "reconcile":
+            return 200, service.reconcile(
+                delivery, ORIGIN, data["ticket"], data["digest"], int(data["arrivedAt"])
+            )
+        if not waiting.is_set():
+            waiting.set()
+            assert release.wait(12)
+        else:
+            both.wait()
+        return 200, service.arrive(delivery, ORIGIN, data["receipt"])
+
+    box = Outbox(desk, send)
+    with ThreadPoolExecutor(2) as pool:
+        background = pool.submit(box.tick)
+        try:
+            assert waiting.wait(5)
+            assert desk.walk_in(action) == "recorded"
+            manual = pool.submit(box.retry, action)
+            both.wait()
+            ack = service.arrive(phone, ORIGIN, code)
+            assert manual.result(timeout=10)["arrivedAt"] == ack["arrivedAt"]
+            site.now += 20
+        finally:
+            release.set()
+        background.result()
+    box.tick()
+    state = box.state()
+    assert state["synced"] and state["delivery"] == "confirmed"
+    assert state["arrivedAt"] == ack["arrivedAt"] == 1000
+    assert service.store.read(service.key)["arrivedAt"] == "1000"
+    with ledger(file, trust.active) as db:
+        assert db.execute("SELECT pending FROM receipts").fetchall() == [(0,)]

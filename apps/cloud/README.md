@@ -31,3 +31,23 @@ matching digest. Closing does not release a reserved place.
 Use the short reference and status timestamps for demonstration. Keep
 tickets, passes, receipt tokens, staff credentials and raw request bodies
 out of screenshots and logs. A synthetic test does not establish KMS use.
+
+## Relay and reconciliation
+
+POST /session validates the requested role against the authenticated grant.
+POST /team-pass returns an issued team pass. POST /timeline returns a
+control-only summary for this single-slot prototype. None of these requests
+issues credentials. The operator must enroll the actor separately.
+
+POST /receipts accepts an A1 from an authorized team relay or the enrolled
+desk's separate delivery grant. Desk readiness is not required for returns.
+The first successful update fixes the arrival timestamp. Replays of valid
+evidence for that ticket return the stored result. The desk saves this
+acknowledgement before sending its ticket, digest and arrival timestamp to
+POST /reconcile. A control close checks both the active manifest and the
+allocation in one transaction. An outstanding pass or unacknowledged desk
+blocks closure. Do not replace a shift file to bypass this check.
+
+The emulator tests cover conditional writes, missed responses, parallel
+transport paths and shift closure. Deployment still needs a reviewed runtime
+role, session enrollment, authenticated routes, and real AWS verification.
