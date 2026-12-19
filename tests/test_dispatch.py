@@ -1,11 +1,19 @@
+from collections import Counter
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from threading import Barrier, Lock
 from typing import Any
+from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
-from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from ember_cloud.access import Principal, Sessions, Store
+from ember_cloud.claims import Claim, Conflict, Dispatch, Unavailable
 from ember_cloud.shift import Shift
+from ember_cloud.signing import PassSigner
 from ember_protocol import ApprovedShift, Manifest
 from ember_protocol.trust import TrustedKeys, fingerprint
 
@@ -94,3 +102,151 @@ def test_shift(site: Site) -> None:
     with pytest.raises(site.db.exceptions.TransactionCanceledException):
         site.open()
     assert not s.fresh(s.store.read(s.key))
+
+
+def dispatch(site: Site) -> Dispatch:
+    client = Mock()
+
+    def sign(**kwargs: Any) -> dict[str, object]:
+        return {
+            "SigningAlgorithm": "ECDSA_SHA_256",
+            "Signature": site.cloud.sign(kwargs["Message"], ec.ECDSA(hashes.SHA256())),
+        }
+
+    client.sign.side_effect = sign
+    trust = site.shift.trust
+    return Dispatch(
+        site.shift,
+        PassSigner(trust.active, client, "synthetic-test-only", trust.cloud_spki),
+    )
+
+
+def request(site: Site) -> Claim:
+    return Claim(str(uuid4()), site.shift.m.site, site.shift.m.shift, "R1")
+
+
+def test_retries(site: Site) -> None:
+    service = dispatch(site)
+    a = site.grant("dispatch", "a")
+    b = site.grant("dispatch", "b", "B")
+    c = request(site)
+    with pytest.raises(Unavailable):
+        service.claim(a, ORIGIN, c)
+    site.open()
+    site.now += 299
+    first = service.claim(a, ORIGIN, c)
+    site.now += 601
+    a = site.grant("dispatch", "a")
+    b = site.grant("dispatch", "b", "B")
+    assert service.claim(a, ORIGIN, c) == first
+    for changed in (
+        replace(c, site="OTHER"),
+        replace(c, shift="old"),
+        replace(c, slot="W1"),
+    ):
+        with pytest.raises(Conflict):
+            service.claim(a, ORIGIN, changed)
+    with pytest.raises(Conflict):
+        service.claim(b, ORIGIN, c)
+    with pytest.raises(LookupError):
+        service.retrieve(b, ORIGIN, first["ticket"])
+    with pytest.raises(PermissionError):
+        service.retrieve(site.grant("control"), ORIGIN, first["ticket"])
+    assert service.retrieve(site.grant("relay"), ORIGIN, first["ticket"]) == first
+
+
+@pytest.mark.parametrize("age", [300, 301])
+def test_stale(site: Site, age: int) -> None:
+    site.open()
+    site.now += age
+    service = dispatch(site)
+    with pytest.raises(Unavailable):
+        service.claim(site.grant("dispatch"), ORIGIN, request(site))
+    assert not service.store.read(service.key)
+
+
+def test_close_at_transaction(site: Site) -> None:
+    site.open()
+    service = dispatch(site)
+    real = site.db.transact_write_items
+
+    def close_first(**kwargs: Any) -> None:
+        site.shift.close(site.grant("control"), ORIGIN)
+        real(**kwargs)
+
+    site.db.transact_write_items = close_first
+    with pytest.raises(Unavailable):
+        service.claim(site.grant("dispatch"), ORIGIN, request(site))
+    assert not service.store.read(service.key)
+
+
+@pytest.mark.parametrize("same", [False, True])
+def test_competition(site: Site, same: bool) -> None:
+    site.open()
+    service = dispatch(site)
+    # Moto shares mutable in-process state. Serialize individual provider calls
+    # only, never a full application operation or the signing step.
+    lock = Lock()
+
+    def serialized(fn: Any) -> Any:
+        def call(**kwargs: Any) -> Any:
+            with lock:
+                return fn(**kwargs)
+
+        return call
+
+    for name in ("transact_write_items", "update_item", "get_item"):
+        setattr(site.db, name, serialized(getattr(site.db, name)))
+    tokens = [site.grant("dispatch", str(i), str(i)) for i in range(32)]
+    shared = request(site)
+    start = Barrier(32, timeout=15)
+
+    def reserve(i: int) -> str:
+        start.wait()
+        try:
+            return service.claim(
+                tokens[0 if same else i], ORIGIN, shared if same else request(site)
+            )["passCode"]
+        except Conflict:
+            return "conflict"
+
+    with ThreadPoolExecutor(32) as pool:
+        results = Counter(pool.map(reserve, range(32)))
+    assert results.pop("conflict", 0) == (0 if same else 31)
+    assert list(results.values()) == ([32] if same else [1])
+    rows = site.db.scan(TableName="ledger", ConsistentRead=True)["Items"]
+    (mapping,) = [r for r in rows if r["pk"]["S"].startswith("ACTOR#")]
+    (slot,) = [r for r in rows if r["sk"]["S"] == "R1"]
+    assert slot["ticket"] == mapping["ticket"] and slot["passCode"]["S"] in results
+
+
+@pytest.mark.parametrize("point", ["transaction", "sign", "signed", "saved"])
+def test_lost_response(site: Site, point: str) -> None:
+    site.open()
+    service = dispatch(site)
+    a = site.grant("dispatch")
+    c = request(site)
+    obj, name = {
+        "transaction": (site.db, "transact_write_items"),
+        "sign": (service.signer, "sign"),
+        "signed": (site.db, "update_item"),
+        "saved": (site.db, "update_item"),
+    }[point]
+    real = getattr(obj, name)
+
+    def timeout(*args: Any, **kwargs: Any) -> None:
+        if point in ("transaction", "saved"):
+            real(*args, **kwargs)
+        raise TimeoutError
+
+    setattr(obj, name, timeout)
+    if point in ("transaction", "saved"):
+        assert service.claim(a, ORIGIN, c)["passCode"]
+    else:
+        with pytest.raises(Unavailable):
+            service.claim(a, ORIGIN, c)
+    committed = service.store.read(service.key)
+    setattr(obj, name, real)
+    result = service.claim(a, ORIGIN, c)
+    assert committed["ticket"] == result["ticket"]
+    assert result == service.claim(a, ORIGIN, c)
