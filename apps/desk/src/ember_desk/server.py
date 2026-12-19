@@ -3,11 +3,15 @@
 import argparse
 import getpass
 import json
+import re
 import sqlite3
 import sys
+from contextlib import closing
 from dataclasses import asdict
+from http.client import HTTPException, HTTPSConnection
 from importlib.resources import files
 from pathlib import Path
+from threading import Event, Thread
 
 import uvicorn
 from ember_protocol import ApprovedShift, Manifest
@@ -17,16 +21,50 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from .admission import Action, Desk
-from .ledger import provision
+from .ledger import ledger, provision
+from .outbox import Outbox, Transport
 from .provision import DeskSession
 from .rescue import Rescue
 
 
-def create_app(rescue: Rescue) -> FastAPI:
+def transport(host: str, origin: str, token: str) -> Transport:
+    if (
+        not re.fullmatch("[a-z0-9.-]+", host)
+        or not re.fullmatch("https://[a-z0-9.-]+", origin)
+        or not re.fullmatch("[A-Za-z0-9_-]{43}", token)
+    ):
+        raise ValueError("Check the configured HTTPS host, origin and delivery grant")
+
+    def send(route: str, data: dict[str, str]) -> tuple[int, object]:
+        with closing(HTTPSConnection(host, timeout=8)) as connection:
+            try:
+                connection.request(
+                    "POST",
+                    "/" + route,
+                    json.dumps(data),
+                    {
+                        "authorization": "Bearer " + token,
+                        "content-type": "application/json",
+                        "origin": origin,
+                    },
+                )
+                response = connection.getresponse()
+                return response.status, json.loads(
+                    response.read(4096)
+                ) if response.status == 200 else None
+            except HTTPException as error:
+                raise OSError("Delivery unavailable") from error
+
+    return send
+
+
+def create_app(rescue: Rescue, box: Outbox | None = None) -> FastAPI:
     app = FastAPI(
         openapi_url=None, docs_url=None, redoc_url=None, redirect_slashes=False
     )
     desk = rescue.desk
+    if box is not None and box.desk is not desk:
+        raise ValueError("Use the active desk for delivery")
     headers = {
         "Cache-Control": "no-store",
         "Referrer-Policy": "no-referrer",
@@ -48,7 +86,26 @@ def create_app(rescue: Rescue) -> FastAPI:
 
     def perform(action: Action, operation: str, code: str) -> dict[str, object]:
         if operation == "availability":
-            return {"walk_in_available": desk.walk_in_available(action)}
+            available = desk.walk_in_available(action)
+            if box:
+                state = box.state()
+            else:
+                with ledger(desk.path, desk.active) as db:
+                    row = db.execute("SELECT pending FROM receipts").fetchone()
+                state = {
+                    "delivery": ("pending" if row[0] else "confirmed")
+                    if row
+                    else "none"
+                }
+            return {
+                "walk_in_available": available,
+                "site": desk.active.manifest.site,
+                "shift": desk.active.manifest.shift,
+                "configured": box is not None,
+                **state,
+            }
+        if operation == "retry" and box:
+            return box.retry(action)
         if operation == "walk-in":
             return {"state": desk.walk_in(action)}
         if operation == "preview":
@@ -100,6 +157,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["init", "serve"])
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--delivery-host")
+    parser.add_argument("--staff-origin")
     args = parser.parse_args()
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         parser.error("Use a private interactive terminal")
@@ -125,9 +184,32 @@ def main() -> None:
         provision(path, active)
         return
     desk = Desk(path, active)
-    app = create_app(Rescue(desk, trust.cloud_spki, trust.desk_spki, signer))
+    box = None
+    stop = Event()
+    if args.delivery_host or args.staff_origin:
+        if not args.delivery_host or not args.staff_origin:
+            parser.error("Supply both delivery host and staff origin")
+        box = Outbox(
+            desk,
+            transport(
+                args.delivery_host,
+                args.staff_origin,
+                getpass.getpass("Desk delivery grant: "),
+            ),
+        )
+    app = create_app(Rescue(desk, trust.cloud_spki, trust.desk_spki, signer), box)
     print("Caretaker session (15 minutes):", desk.local_token)
-    uvicorn.run(app, host="127.0.0.1", port=8765, access_log=False, proxy_headers=False)
+    worker = Thread(target=box.run, args=(stop,), daemon=True) if box else None
+    if worker:
+        worker.start()
+    try:
+        uvicorn.run(
+            app, host="127.0.0.1", port=8765, access_log=False, proxy_headers=False
+        )
+    finally:
+        stop.set()
+        if worker:
+            worker.join(timeout=10)
 
 
 if __name__ == "__main__":

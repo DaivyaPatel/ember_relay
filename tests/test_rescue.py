@@ -203,13 +203,18 @@ def test_process_exit(tmp_path: Path, after: bool) -> None:
 def test_local_http(tmp_path: Path) -> None:
     pytest.importorskip("fastapi")
     httpx = pytest.importorskip("httpx")
-    from ember_desk.server import create_app
+    from ember_desk.outbox import Outbox
+    from ember_desk.server import create_app, transport
 
     e = Exercise(tmp_path / "shift.db")
 
+    with pytest.raises(ValueError):
+        transport("http://example.com", "https://staff.example", "x" * 43)
+    box = Outbox(e.rescue.desk, lambda path, payload: (429, None))
+
     async def exercise() -> None:
         origin = "http://localhost:8765"
-        transport = httpx.ASGITransport(app=create_app(e.rescue))
+        transport = httpx.ASGITransport(app=create_app(e.rescue, box))
         async with httpx.AsyncClient(transport=transport, base_url=origin) as client:
             for path in ("/", "/desk.js"):
                 page = await client.get(path)
@@ -236,5 +241,20 @@ def test_local_http(tmp_path: Path) -> None:
                 await client.post("/desk/confirm", headers=headers, json=body)
             ).json()["state"] == "recorded"
             assert e.counts() == (1, 1)
+            assert (
+                await client.post("/desk/retry", headers=headers, json={})
+            ).status_code == 403
+            retry = await client.post(
+                "/desk/retry", headers=headers, json={"confirm": "retry"}
+            )
+            assert retry.json()["delivery"] == "throttled"
+            availability = await client.post(
+                "/desk/availability", headers=headers, json={}
+            )
+            assert (
+                availability.json()["configured"]
+                and availability.json()["delivery"] == "throttled"
+            )
+            assert "receipt" not in availability.text
 
     asyncio.run(exercise())
