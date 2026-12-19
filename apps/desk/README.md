@@ -1,5 +1,7 @@
 # Offline caretaker desk
 
+See [Changing operators and recovering a lost desk](HANDOVER.md).
+
 Install on the Pi with Python 3.13 in a private environment before disconnecting.
 From the checkout run `npm ci --ignore-scripts` then `npm run build:shift`
 before `python -m pip install ./packages/protocol './apps/desk[server]'`.

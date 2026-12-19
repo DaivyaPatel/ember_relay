@@ -69,6 +69,26 @@ class Exercise:
             )
 
 
+def test_lost_desk(tmp_path: Path) -> None:
+    old = Exercise(tmp_path / "original.db")
+    code = old.code()
+    assert old.rescue.confirm(old.action, code).state == "recorded"
+    blank = tmp_path / "blank.db"
+    blank.touch()
+    with pytest.raises(ValueError, match="schema"):
+        Desk(blank, old.active)
+    # Keep the same keys to isolate the shift boundary.
+    m = replace(
+        old.active.manifest, shift=Exercise(tmp_path / "seed.db").active.manifest.shift
+    )
+    old.active = ApprovedShift(manifest=m, cloud_digest=m.digest, desk_digest=m.digest)
+    old.path = tmp_path / "replacement.db"
+    provision(old.path, old.active)
+    old.open()
+    assert old.rescue.confirm(old.action, code) == Result("review")
+    assert old.counts() == (0, 0)
+
+
 def test_preview_and_dispute(tmp_path: Path) -> None:
     e = Exercise(tmp_path / "s.db")
     a = replace(e.action, confirmed=False)

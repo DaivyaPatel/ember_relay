@@ -38,6 +38,41 @@ def setup_desk(path: Path) -> tuple[Desk, Action, dict[str, object]]:
     )
 
 
+def test_shift_handover(tmp_path: Path) -> None:
+    from ember_desk.handover import DispatchRecord, Summary, summarize
+
+    desk, action, ack = setup_desk(tmp_path / "desk.db")
+    digest = desk.active.manifest.digest
+    issued = DispatchRecord(digest, "a" * 24, "ISSUED")
+    arrived = DispatchRecord(digest, "a" * 24, "ARRIVED")
+    assert summarize(issued) == Summary("issued", None, None, None, None, None)
+
+    def report(record: DispatchRecord | None) -> Summary:
+        return summarize(record, desk=desk, action=action)
+
+    with pytest.raises(PermissionError):
+        summarize(issued, desk=desk)
+    with pytest.raises(ValueError):
+        report(DispatchRecord("other", "a" * 24, "ISSUED"))
+    assert report(None).dispatch == "unknown"
+    assert report(issued) == Summary("issued", False, True, True, True, False)
+    assert report(DispatchRecord(digest, "b" * 24, "ISSUED")).disputed
+    desk.walk_in(action)
+    assert report(arrived) == Summary("confirmed", True, True, True, True, False)
+    box = Outbox(
+        desk,
+        Mock(side_effect=[(400, None), (200, ack), (200, dict(ack, reconciled=True))]),
+    )
+    box.retry(action)
+    assert report(issued).disputed
+    box.retry(action)
+    assert report(arrived).reconciliation_due
+    assert report(issued).disputed
+    box.tick()
+    assert report(arrived) == Summary("confirmed", True, True, False, False, False)
+    assert "a" * 24 not in repr(report(arrived)) + repr(arrived)
+
+
 def test_restart_and_retry(tmp_path: Path) -> None:
     d, a, ack = setup_desk(tmp_path / "shift.db")
     now = 1000
