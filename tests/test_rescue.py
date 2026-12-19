@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import multiprocessing
 import os
@@ -197,3 +198,43 @@ def test_process_exit(tmp_path: Path, after: bool) -> None:
     if after:
         assert recovered.receipt == expected
     assert e.counts() == (1, 1)
+
+
+def test_local_http(tmp_path: Path) -> None:
+    pytest.importorskip("fastapi")
+    httpx = pytest.importorskip("httpx")
+    from ember_desk.server import create_app
+
+    e = Exercise(tmp_path / "shift.db")
+
+    async def exercise() -> None:
+        origin = "http://localhost:8765"
+        transport = httpx.ASGITransport(app=create_app(e.rescue))
+        async with httpx.AsyncClient(transport=transport, base_url=origin) as client:
+            for path in ("/", "/desk.js"):
+                page = await client.get(path)
+                assert page.status_code == 200 and "https://" not in page.text
+                assert e.action.token not in page.text
+            assert (await client.get("/docs")).status_code == 404
+            headers = {"Origin": origin, "Authorization": "Bearer " + e.action.token}
+            body = {"code": e.code(), "confirm": "confirm"}
+            for invalid in (
+                {},
+                dict(headers, Origin="https://other.example"),
+                dict(headers, Host="other.example"),
+            ):
+                assert (
+                    await client.post("/desk/confirm", headers=invalid, json=body)
+                ).status_code == 403
+            assert (
+                await client.post("/desk/confirm", headers=headers, json={})
+            ).status_code == 403
+            preview = await client.post("/desk/preview", headers=headers, json=body)
+            assert preview.json()["state"] == "ready"
+            assert e.counts() == (0, 0)
+            assert (
+                await client.post("/desk/confirm", headers=headers, json=body)
+            ).json()["state"] == "recorded"
+            assert e.counts() == (1, 1)
+
+    asyncio.run(exercise())

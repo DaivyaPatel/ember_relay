@@ -10,6 +10,10 @@ mypy_path = "apps/cloud/src,apps/desk/src,packages/protocol/src"
 strict = true
 
 [[tool.mypy.overrides]]
+module = ["fastapi", "fastapi.*", "starlette.concurrency", "uvicorn"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 module = ["botocore.auth", "botocore.awsrequest", "botocore.exceptions", "botocore.session"]
 ignore_missing_imports = true
 

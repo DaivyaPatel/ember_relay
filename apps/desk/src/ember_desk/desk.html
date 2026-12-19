@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Relay · Local desk</title>
+<style>
+body{font:18px/1.5 system-ui;color:#173430;background:#f6f4eb;margin:4vh auto;max-width:44rem;padding:0 1rem}
+section{border-top:1px solid #a7b7ae;margin:1.5rem 0;padding-top:1rem}
+h1,h2{margin:0 0 .4rem}h2{font-size:1.2rem}
+button,input,textarea{font:inherit;padding:.55rem .85rem;border:1px solid #28564e;border-radius:.4rem;margin:.25rem 0}
+input,textarea{width:100%;box-sizing:border-box}
+button{color:white;background:#174d46;cursor:pointer}
+button:disabled{color:#445c58;background:#dde4df;cursor:default}
+#cancel{background:white;color:#174d46}
+output{display:block;padding:1rem;border-left:5px solid #cc6325;background:white;overflow-wrap:anywhere}
+</style>
+<main>
+<strong>EMBER RELAY · LOCAL DESK</strong>
+<h1>Record a visit</h1>
+<label>Session from the desk terminal<input id="key" type="password" autocomplete="off"></label>
+<button id="check">Check local desk</button>
+<section>
+<h2>Walk-in · W1</h2>
+<button id="walk" disabled>Record walk-in</button>
+</section>
+<section>
+<h2>Rescue arrival · R1</h2>
+<label>Signed pass<textarea id="code" rows="2" maxlength="1024" spellcheck="false"></textarea></label>
+<button id="preview">Preview pass</button>
+<button id="record" disabled>Confirm arrival</button>
+<button id="cancel">Clear</button>
+</section>
+<output id="result" aria-live="polite">Check the local desk first. Network status is unknown.</output>
+</main>
+<script src="/desk.js"></script>
+</html>

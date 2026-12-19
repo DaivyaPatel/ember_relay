@@ -1,0 +1,37 @@
+# Offline caretaker desk
+
+Install on the Pi with Python 3.13 in a private environment before disconnecting.
+From the checkout run `python -m pip install ./packages/protocol './apps/desk[server]'`.
+Keep the shift folder outside the repository, owned by the operator, mode 0700.
+Use one authoritative machine and file for a shift. Never initialize a replacement
+file to recover a missing ledger.
+
+1. For first enrollment only, run
+   `python -m ember_desk.provision init SHIFT/keys SHIFT/desk.der`.
+   Keep the encrypted key on the desk. Exchange only public DER keys.
+2. Place the approved manifest in `SHIFT/manifest.json` and the dispatch public
+   key in `SHIFT/cloud.der`. Obtain both independently confirmed fingerprints
+   and shift digests. Do not approve values from the folder alone.
+3. Run `python -m ember_desk.server init SHIFT` once. For routine startup run
+   `python -m ember_desk.server serve SHIFT` from a private terminal.
+   The session expires after 15 minutes. Stop and restart serve for a new one.
+   Do not record or share the terminal.
+4. Compare the Pi SSH host key fingerprint with the one displayed on the Pi
+   console before trusting it. Stop on mismatch. From the laptop with the
+   verified host already in known_hosts, run
+   `ssh -N -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 operator@PI_HOST`.
+   Open http://localhost:8765 and enter the temporary session from the terminal.
+5. Check W1 before confirming a walk-in. Paste a signed pass for a read-only
+   R1 preview. Clear cancels a preview. Confirm only after in-person review.
+   For an uncertain response, recheck the same ledger and original pass.
+   A repeated ticket recovers its original receipt. A dispute needs human
+   review. Never treat an error as a reason to turn someone away.
+
+For the hardware check, disconnect WAN only, cold-start the Pi and reconnect
+the tunnel. Check the browser network panel for localhost-only requests.
+Confirm a separate LAN device cannot open port 8765 at the Pi's LAN address.
+Record results separately from simulated HTTP and process-restart tests.
+The page accepts text codes. Camera capture and receipt relay are separate work.
+
+To exercise the HTTP test, install the server extra and httpx 0.29.0 in the
+test environment, then run `python -m pytest tests/test_rescue.py`.
