@@ -1,4 +1,36 @@
-# Browser QR exchange
+# Night shift interfaces
+
+Run `npm ci --ignore-scripts`, `npm run build:shift` and `npm run test:shift`
+from the checkout with Chrome installed. The test runs headless using
+synthetic HTTP responses and locally decoded QR images. It never contacts AWS.
+The browser bundles include React, QRCode and the ZXing WASM reader.
+
+The build writes the HTTPS staff site to `apps/web/dist/staff/` and embeds
+the offline desk assets under `apps/desk/src/ember_desk/dist/`. Build before
+installing the desk wheel. For a staff deployment serve the staff directory
+at the origin root beside the authenticated POST routes documented in
+[the cloud adapter](../cloud/README.md). The current SAM health deployment
+does not expose these routes. Never use the optical sample as a live pass.
+
+1. Dispatch opens its own session and requests R1. Reopen the same tab
+   and sign in as the same actor after a lost response. Only the scoped
+   request UUID persists in session storage. Keep that tab until resolved.
+2. The rescue worker signs in with the team's relay grant and opens the
+   team pass before travelling. Keep the displayed page open during an
+   outage. Reloading requires connectivity and an authorized session.
+3. The caretaker follows the [local desk guide](../desk/README.md).
+   The scanner reads one frame per action. Camera denial has a photo
+   fallback. Escape cancels preview, and only confirmation writes a visit.
+4. Scan the original receipt with the relay phone. If delivery is uncertain,
+   retry the same receipt. A replacement team phone can use the original
+   pass for a pending handoff. The desk can also deliver independently.
+5. Control enters a contact number locally and sets a review interval.
+   Refresh times, desk contact and verified return have different meanings.
+   A review reminder never releases inventory. Sign out to clear the view.
+
+English is the default. Hindi wording is a draft pending fluent review.
+
+## Standalone optical test
 
 This optical test recognizes only the two signed examples in
 `tests/vectors/handoff.json`. Both codes are available before scanning.

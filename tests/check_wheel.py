@@ -38,6 +38,9 @@ def main(role: str) -> None:
         assets = files("ember_desk")
         assert b"/desk.js" in assets.joinpath("desk.html").read_bytes()
         assert b"/desk/" in assets.joinpath("desk.js").read_bytes()
+        if assets.joinpath("dist", "index.html").is_file():
+            assert b"/shift.js" in assets.joinpath("dist", "index.html").read_bytes()
+            assert assets.joinpath("dist", "shift.js").is_file()
         from ember_desk import handlers as desk
 
         assert desk.health() == {"protocol": PROTOCOL_VERSION}

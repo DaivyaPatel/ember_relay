@@ -68,12 +68,27 @@ def create_app(rescue: Rescue, box: Outbox | None = None) -> FastAPI:
     headers = {
         "Cache-Control": "no-store",
         "Referrer-Policy": "no-referrer",
-        "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "Content-Security-Policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; img-src data:; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     }
+
+    assets = files("ember_desk").joinpath("dist")
+    bundled = (
+        assets.joinpath("index.html").is_file()
+        and assets.joinpath("shift.js").is_file()
+    )
+
+    def bundle() -> HTMLResponse:
+        return HTMLResponse(
+            assets.joinpath("shift.js").read_bytes(),
+            media_type="text/javascript",
+            headers=headers,
+        )
 
     def home() -> HTMLResponse:
         return HTMLResponse(
-            files("ember_desk").joinpath("desk.html").read_text(encoding="utf8"),
+            assets.joinpath("index.html").read_bytes()
+            if bundled
+            else files("ember_desk").joinpath("desk.html").read_text(encoding="utf8"),
             headers=headers,
         )
 
@@ -148,6 +163,8 @@ def create_app(rescue: Rescue, box: Outbox | None = None) -> FastAPI:
             return JSONResponse({"state": "check_desk"}, 503, headers=headers)
 
     app.add_api_route("/", home, methods=["GET"])
+    if bundled:
+        app.add_api_route("/shift.js", bundle, methods=["GET"])
     app.add_api_route("/desk.js", script, methods=["GET"])
     app.add_api_route("/desk/{operation}", submit, methods=["POST"])
     return app

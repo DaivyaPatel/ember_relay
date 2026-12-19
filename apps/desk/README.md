@@ -1,7 +1,10 @@
 # Offline caretaker desk
 
 Install on the Pi with Python 3.13 in a private environment before disconnecting.
-From the checkout run `python -m pip install ./packages/protocol './apps/desk[server]'`.
+From the checkout run `npm ci --ignore-scripts` then `npm run build:shift`
+before `python -m pip install ./packages/protocol './apps/desk[server]'`.
+The build embeds the camera decoder in the installed desk package. A
+source-only install without the build falls back to the text-only form.
 Keep the shift folder outside the repository, owned by the operator, mode 0700.
 Use one authoritative machine and file for a shift. Never initialize a replacement
 file to recover a missing ledger.
@@ -21,8 +24,8 @@ file to recover a missing ledger.
    verified host already in known_hosts, run
    `ssh -N -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 operator@PI_HOST`.
    Open http://localhost:8765 and enter the temporary session from the terminal.
-5. Check W1 before confirming a walk-in. Paste a signed pass for a read-only
-   R1 preview. Clear cancels a preview. Confirm only after in-person review.
+5. Check W1 before confirming a walk-in. Scan or paste a signed pass for a
+   read-only R1 preview. Cancel with Escape. Confirm only after in-person review.
    For an uncertain response, recheck the same ledger and original pass.
    A repeated ticket recovers its original receipt. A dispute needs human
    review. Never treat an error as a reason to turn someone away.
@@ -31,7 +34,8 @@ For the hardware check, disconnect WAN only, cold-start the Pi and reconnect
 the tunnel. Check the browser network panel for localhost-only requests.
 Confirm a separate LAN device cannot open port 8765 at the Pi's LAN address.
 Record results separately from simulated HTTP and process-restart tests.
-The page accepts text codes. Camera capture and receipt relay are separate work.
+Use a single frame or a still image. Hide the receipt when the phone has
+finished reading it. Pending means the desk still needs an acknowledgement.
 
 To exercise the HTTP test, install the server extra and httpx 0.29.0 in the
 test environment, then run `python -m pytest tests/test_rescue.py`.
