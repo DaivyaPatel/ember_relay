@@ -96,6 +96,10 @@ def site() -> Iterator[Site]:
 def test_shift(site: Site) -> None:
     s = site.shift
     token = site.grant("desk")
+    prior = Sessions(site.sessions.store, ORIGIN, "b" * 64)
+    previous = prior.issue(Principal("desk1", "desk", "A"))
+    with pytest.raises(PermissionError):
+        s.ready(previous, ORIGIN, s.m.digest)
     for bad, digest in [(site.grant("desk", "other"), s.m.digest), (token, "0" * 64)]:
         with pytest.raises(PermissionError):
             s.ready(bad, ORIGIN, digest)

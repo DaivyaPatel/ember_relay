@@ -1,6 +1,7 @@
 import sqlite3
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from ember_desk.ledger import check_startup, ledger, provision
@@ -27,6 +28,16 @@ def test_explicit_startup(tmp_path: Path) -> None:
     original = p.read_bytes()
     check_startup(p, a)
     check_startup(p, a)
+    # Model an existing ledger on a read-only volume even under a privileged runner.
+    with (
+        patch.object(
+            sqlite3,
+            "connect",
+            return_value=sqlite3.connect(p.as_uri() + "?mode=ro", uri=True),
+        ),
+        pytest.raises(sqlite3.OperationalError, match="readonly"),
+    ):
+        check_startup(p, a)
     with pytest.raises(FileExistsError):
         provision(p, a)
     with pytest.raises(ValueError, match="mismatch"):
