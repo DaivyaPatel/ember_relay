@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { notices } from "./notices.mjs";
 import QRCode from "qrcode";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
@@ -23,6 +24,7 @@ const wasm = await readFile(
 const result = await build({
   entryPoints: ["apps/web/src/scan.mts"],
   bundle: true,
+  metafile: true,
   platform: "browser",
   minify: true,
   write: false,
@@ -32,6 +34,7 @@ const result = await build({
   },
 });
 const html = await readFile("apps/web/scan.html", "utf8");
+const script = result.outputFiles[0].text + (await notices(result.metafile));
 await mkdir("apps/web/dist", { recursive: true });
 await writeFile(
   "apps/web/dist/sample-pass.png",
@@ -40,6 +43,6 @@ await writeFile(
 await writeFile(
   "apps/web/dist/scan.html",
   html.replace("/* bundle */", () =>
-    result.outputFiles[0].text.replaceAll(/<\/script/gi, "<\\/script"),
+    script.replaceAll(/<\/script/gi, "<\\/script"),
   ),
 );
