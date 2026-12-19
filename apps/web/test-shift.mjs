@@ -1,3 +1,4 @@
+import { keyboard } from "./keyboard.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
@@ -116,9 +117,18 @@ try {
     return page;
   }
   async function login(page, role) {
-    if (role !== "desk") await page.locator("select").selectOption(role);
-    await page.locator("input[type=password]").fill("synthetic");
-    await page.locator("form button").click();
+    const { tabTo } = keyboard(page);
+    if (role !== "desk") {
+      const select = page.locator("select");
+      await tabTo(select);
+      await page.keyboard.press("Home");
+      for (let n = 0; n < ["dispatch", "relay", "control"].indexOf(role); n++)
+        await page.keyboard.press("ArrowDown");
+      assert.equal(await select.inputValue(), role);
+    }
+    await tabTo(page.locator("input[type=password]"));
+    await page.keyboard.insertText("synthetic");
+    await page.keyboard.press("Enter");
     await page.locator(".context").waitFor();
   }
   const button = (page, name) =>
@@ -136,17 +146,17 @@ try {
   await see(dispatch, "Response unknown");
   await dispatch.reload();
   await login(dispatch, "dispatch");
-  await button(dispatch, "Retry same request").click();
+  await keyboard(dispatch).activate(button(dispatch, "Retry same request"));
   await dispatch.locator(".qr").waitFor();
   assert.equal(ids.length, 2);
   assert.equal(ids[0], ids[1]);
   let phone = await open("relay");
-  await button(phone, "Get team pass").click();
+  await keyboard(phone).activate(button(phone, "Get team pass"));
   const passImage = await phone.locator(".qr").getAttribute("src");
   await phone.context().setOffline(true);
   assert.ok(await phone.locator(".qr").evaluate((img) => img.naturalWidth > 0));
   await phone.context().setOffline(false);
-  await button(phone, "Start camera").click();
+  await keyboard(phone).activate(button(phone, "Start camera"));
   await see(phone, "Camera unavailable");
   await photo(phone, passImage);
   await see(phone, "does not match");
@@ -197,19 +207,22 @@ try {
   await see(control, "Awaiting receipt");
   await see(control, "Keep the place held");
   down = true;
-  await button(control, "Refresh").click();
+  await keyboard(control).activate(button(control, "Refresh"));
   await see(control, "previous information");
   await photo(phone, original);
   await phone.close();
   phone = await open("relay");
-  await button(phone, "Get team pass").click();
-  await photo(phone, original);
-  await button(phone, "Send receipt").click();
+  await keyboard(phone).activate(button(phone, "Get team pass"));
+  await keyboard(phone).activate(phone.locator("summary"));
+  await keyboard(phone).tabTo(phone.locator("textarea"));
+  await phone.keyboard.insertText(receipt);
+  await keyboard(phone).activate(button(phone, "Check code"));
+  await keyboard(phone).activate(button(phone, "Send receipt"));
   await see(phone, "Delivery unknown");
-  await button(phone, "Send receipt").click();
+  await keyboard(phone).activate(button(phone, "Send receipt"));
   await see(phone, "Cloud confirmed arrival");
   down = false;
-  await button(control, "Refresh").click();
+  await keyboard(control).activate(button(control, "Refresh"));
   await see(control, "Cloud confirmed arrival");
   assert.equal(
     await control.getByText("Keep the place held", { exact: false }).count(),
@@ -226,7 +239,7 @@ try {
       ),
       "horizontal overflow",
     );
-    await button(page, "Sign out").click();
+    await keyboard(page).activate(button(page, "Sign out"));
     assert.equal(await page.locator(".qr").count(), 0);
   }
   assert.deepEqual(errors, []);
