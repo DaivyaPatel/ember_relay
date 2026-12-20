@@ -668,3 +668,78 @@ def test_atomic_evidence(site: Site, trial: int, tmp_path: Path) -> None:
     print(
         f"trial={trial} winner={winner} issued={counts['issued']} conflicts={counts['conflict']} errors={counts['unavailable']} new={admissions['recorded']} existing={admissions['existing']} acknowledgements={len(responses)} final={final['phase']}"
     )
+
+
+def test_lambda_handoff(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    import time
+
+    from ember_cloud import runtime
+
+    site.now = int(time.time())
+    domain = "example123.execute-api.ap-south-1.amazonaws.com"
+    sdk = Mock()
+    kms = Mock()
+
+    def sign(**kw: Any) -> dict[str, object]:
+        assert kw["KeyId"] == "pinned"
+        return dict(
+            Signature=site.cloud.sign(kw["Message"], ec.ECDSA(hashes.SHA256())),
+            SigningAlgorithm="ECDSA_SHA_256",
+        )
+
+    kms.sign.side_effect = sign
+    sdk.client.side_effect = {"kms": kms, "dynamodb": site.db}.__getitem__
+    monkeypatch.setattr(runtime, "import_module", lambda _: sdk)
+    monkeypatch.setenv("EMBER_TABLE", "ledger")
+    monkeypatch.setenv("EMBER_KEY", "pinned")
+    monkeypatch.setenv("AWS_REGION", "ap-south-1")
+
+    def post(
+        mode: str, path: str, token: str, status: int = 200, /, **data: str
+    ) -> Any:
+        monkeypatch.setenv("EMBER_MODE", mode)
+        r = runtime.handler(
+            {
+                "routeKey": "POST /" + path,
+                "requestContext": {"domainName": domain, "apiId": "example123"},
+                "headers": {
+                    "origin": "https://" + domain,
+                    "authorization": "Bearer " + token,
+                },
+                "body": json.dumps(data),
+            },
+            None,
+        )
+        assert r["statusCode"] == status
+        return json.loads(str(r["body"]))
+
+    m = site.shift.m
+    desk = site.grant("desk")
+    post("Receipt", "ready", desk, digest=m.digest)
+    post("Receipt", "ready", desk, 403, digest=m.digest)
+    staff = site.grant("dispatch")
+    post("Reader", "session", staff, role="dispatch")
+    data = dict(site=m.site, shift=m.shift, slot="R1", requestId=str(uuid4()))
+    post("Reader", "claims", staff, 404, **data)
+    post("Signer", "claims", site.grant("relay"), 403, **data)
+    assert not kms.sign.called
+    claim = post("Signer", "claims", staff, **data)
+    assert post("Signer", "claims", staff, **data) == claim
+    assert kms.sign.call_count == 1
+    relay = site.grant("relay")
+    assert post("Reader", "team-pass", relay) == claim
+    receipt = ReceiptSigner(site.shift.trust.active, site.desk).sign(claim["ticket"])
+    ack = post("Receipt", "receipts", relay, receipt=receipt)
+    delivery = site.grant("delivery")
+    assert post("Receipt", "receipts", delivery, receipt=receipt) == ack
+    post(
+        "Receipt",
+        "reconcile",
+        delivery,
+        ticket=claim["ticket"],
+        digest=m.digest,
+        arrivedAt=str(ack["arrivedAt"]),
+    )
+    control = site.grant("control")
+    assert post("Reader", "timeline", control)[0]["state"] == "ARRIVED"
+    post("Receipt", "close", control, digest=m.digest)

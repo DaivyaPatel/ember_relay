@@ -1,5 +1,7 @@
 """The desk acknowledges one pinned manifest with a single-use desk grant."""
 
+import base64
+
 from ember_protocol.trust import TrustedKeys
 
 from .access import Sessions, fields, session_key
@@ -29,6 +31,10 @@ class Shift:
                 deskId=self.desk,
                 deskKey=self.m.desk_fingerprint,
                 phase="WAITING",
+                manifest=self.m.canonical_bytes().decode(),
+                approvedDeskDigest=self.trust.active.desk_digest,
+                cloudPublic=base64.b64encode(self.trust.cloud_spki).decode(),
+                deskPublic=base64.b64encode(self.trust.desk_spki).decode(),
                 shiftId=self.m.shift,
             ),
             ConditionExpression="attribute_not_exists(pk)",
