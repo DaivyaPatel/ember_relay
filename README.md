@@ -1,15 +1,49 @@
 # Ember Relay
-**Signed thermal telemetry for instruments that cannot join the network.**
 
-A Raspberry Pi runs a workload inside an isolated test rig. You need its temperature and CPU trace on a second machine, but the Pi has no network route to the collector. Ember batches the readings into one QR code. A phone carries the bytes to the receiver, which authenticates the instrument and stores each sequence once.
+**Signed telemetry over QR for disconnected Raspberry Pi instruments**
 
-```text
-Pi  /proc/stat + thermal_zone0     phone                   receiver
-    sample → sign → SQLite ──QR──▶ scan → deliver ──HTTP──▶ verify → commit
-    replay sequence 1 ───────────────────────────────────▶ duplicate + first timestamp
+A technician visits a winter air-quality station after its uplink goes down. Before leaving the site, they want a record of how hard the logger is working. Ember Relay samples the Pi's processor temperature and CPU utilization, stores a signed batch locally and puts the entire batch into one QR code. A phone can deliver it when it reaches the collector's network.
+
+The current sensors measure **logger health**. Air quality and outdoor temperature are outside the scope of the prototype.
+
+[Run the lab](#run-the-terminal-lab) · [Hardware setup](#capture-a-physical-trace) · [Packet layout](#e1-on-the-wire) · [AWS receiver](#aws-receiver) · [Demo guide](research/walkthrough.md)
+
+## Measured on a Raspberry Pi 4
+
+| Evidence | Observation |
+| --- | --- |
+| Source | Model B Rev 1.5, 64-bit Linux |
+| Trace | 8 samples over 4.010 seconds, 40.89–41.87 °C, 0–1% CPU |
+| Packet | Sequence 1, reference `1976050afcac`, 67 bytes before signing |
+| First delivery | 22:41:38, signature verified and committed |
+| Second delivery | 22:42:06, same reference, marked duplicate |
+| Persistent result | One SQLite inbox row with the original receipt time |
+
+This run used an SSH terminal to display the QR and a phone to reach a laptop on the LAN. It demonstrates optical transfer and duplicate handling. The winter station is a proposed use case. A field trial with a physically isolated logger remains open.
+
+## Delivery protocol
+
+```mermaid
+sequenceDiagram
+    participant P as Raspberry Pi
+    participant F as Phone
+    participant R as Receiver
+    participant D as SQLite or DynamoDB
+    P->>P: Sample, sign and commit to outbox
+    P-->>F: QR with signed envelope in URL fragment
+    F->>R: GET / (without fragment)
+    R-->>F: Self-contained delivery page
+    F->>R: POST /frames with envelope
+    R->>R: Verify pinned key and parse E1
+    R->>D: Insert by node and sequence
+    D-->>R: First receipt time
+    R-->>F: 201 stored
+    F->>R: Retry identical packet
+    R->>D: Compare with committed body
+    R-->>F: 200 duplicate, original receipt time
 ```
 
-The instrument needs a display or terminal. The phone needs connectivity to the receiver at delivery. A remote SSH terminal still uses a network link to display the QR. For a physical isolation test use a screen attached to the Pi.
+The phone needs a route to load the page and to deliver. If it loses connectivity after loading, leave the tab open and retry. If the page never loads, keep the QR for a later scan. A local Pi display removes the SSH dependency.
 
 ## Run the terminal lab
 
@@ -64,6 +98,35 @@ Use `--home PATH` before the command for an existing instrument directory. Histo
 Eight readings take 67 bytes before signing. ECDSA P-256 with SHA-256 authenticates the body against the pinned public key. The QR carries the encoded envelope in a URL fragment. The browser posts it to `/frames` on delivery. The receiver compares the full body for an existing node and sequence. A different signed body at that sequence returns 409. A storage error returns 503 so the same frame can be retried.
 
 The QR is readable by anyone who sees it. Use non-sensitive data, trusted LANs for the development HTTP receiver and HTTPS for remote delivery. The signature cannot establish clock accuracy, sensor calibration or whether an unseen batch was lost. Keep the original QR or outbox until delivery is confirmed.
+
+## Receiver invariants
+
+The storage key is `(node, sequence)`. The short reference helps operators compare receipts. The receiver checks the complete signed body when deciding whether two deliveries match.
+
+| HTTP | Result | Operator action |
+| --- | --- | --- |
+| 201 | First durable insert | Keep the receipt |
+| 200 | Same body already stored | Stop retrying |
+| 400 / 413 | Invalid frame or oversized request | Recheck the QR and enrolled key |
+| 409 | Different valid body for an occupied sequence | Investigate a counter reset or a copied instrument state |
+| 503 | Storage outcome unavailable | Retry the original frame |
+
+A SQLite immediate transaction serializes sequence allocation at capture. The collector serializes local inserts independently. DynamoDB uses a conditional write followed by a consistent read on collision. An out-of-order frame can fill a gap without changing later frames. This gives one stored body per key across retries. Delivery itself can still fail.
+
+## AWS receiver
+
+[The SAM template](infra/telemetry.yaml) defines an HTTP API, a Python 3.13 Lambda, a DynamoDB table and a seven-day log group. The same [receiver module](relay/receiver.py) serves both the laptop and Lambda. The AWS adapter maps the binary node identifier and sequence to `NODE#…` and `E1#…` keys. The Lambda environment pins a single public key.
+
+**Verified locally** with AWS SAM CLI and a Moto-backed handler test. The test sends a signed request twice, checks the original receipt time, rejects a conflicting write and verifies that one item remains. Live E1 deployment is unverified.
+
+```sh
+# Prepare dist/receiver.zip using infra/telemetry.md first
+sam validate --lint -t infra/telemetry.yaml --region ap-south-1
+# Requires boto3 and moto[dynamodb] in the test environment
+python -m pytest -q tests/test_telemetry.py::test_receiver_aws
+```
+
+[Deployment and teardown](infra/telemetry.md) · [Storage implementation](relay/storage.py) · [Telemetry tests](tests/test_telemetry.py)
 
 ## Implementation and checks
 
