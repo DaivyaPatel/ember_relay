@@ -1,4 +1,4 @@
-"""Issue rescue passes using an injected KMS client."""
+"""Issue acquisition permits using an injected KMS client."""
 
 from collections.abc import Mapping
 from typing import Literal, Protocol

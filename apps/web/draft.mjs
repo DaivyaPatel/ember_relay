@@ -28,13 +28,13 @@ export async function render(browser, frames) {
     function draw(i) {
       ctx.fillStyle = "#101b22";
       ctx.fillRect(0, 0, 1600, 900);
-      label("EMBER RELAY    /    WINTER HANDOFF", 60, 66, 24, gold);
+      label("EMBER RELAY    /    ACQUISITION CONTROL", 60, 66, 24, gold);
       label("LOCAL SIMULATION     •     EDITED CHECKPOINTS", 935, 66, 22, dim);
       if (i === 0 || i === 7) {
         const intro = i === 0;
         label(
           intro
-            ? "The shelter desk loses internet."
+            ? "The edge console loses internet."
             : "Before the desk reconnected",
           60,
           295,
@@ -51,7 +51,7 @@ export async function render(browser, frames) {
         );
         label(
           intro
-            ? "One fictional shift. One reserved place. One separate walk-in."
+            ? "One fictional shift. One reserved slot. One separate local job."
             : "Earlier paired software trials used a scheduled 120-second outage.",
           60,
           550,
@@ -69,7 +69,7 @@ export async function render(browser, frames) {
         label(
           intro
             ? "QR images are masked throughout."
-            : "The caretaker decides whether to record a visit.",
+            : "The operator decides whether to record a job.",
           60,
           807,
           30,
@@ -88,7 +88,7 @@ export async function render(browser, frames) {
       const rows = [
         ["REFERENCE", s.ref],
         ["DESK LINK", s.online ? "Restored" : "Disconnected"],
-        ["VISITS ON DISK", s.slots.join("  +  ")],
+        ["JOBS ON DISK", s.slots.join("  +  ")],
         ["DESK DELIVERY", s.delivery.toUpperCase()],
         ["CONTROL  /  EMULATED", s.state],
       ];

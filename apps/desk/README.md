@@ -1,4 +1,4 @@
-# Offline caretaker desk
+# Offline operator desk
 
 See [Changing operators and recovering a lost desk](HANDOVER.md).
 
@@ -19,14 +19,14 @@ file to recover a missing ledger.
    and shift digests. Do not approve values from the folder alone.
 3. Run `python -m ember_desk.server init SHIFT` once. For routine startup run
    `python -m ember_desk.server serve SHIFT` from a private terminal.
-   The session expires after 15 minutes. Stop and restart serve for a new one.
+   The session expires after 2 hours. Stop and restart serve for a new one.
    Do not record or share the terminal.
 4. Compare the Pi SSH host key fingerprint with the one displayed on the Pi
    console before trusting it. Stop on mismatch. From the laptop with the
    verified host already in known_hosts, run
    `ssh -N -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 operator@PI_HOST`.
    Open http://localhost:8765 and enter the temporary session from the terminal.
-5. Check W1 before confirming a walk-in. Scan or paste a signed pass for a
+5. Check W1 before confirming a local job. Scan or paste a signed pass for a
    read-only R1 preview. Cancel with Escape. Confirm only after in-person review.
    For an uncertain response, recheck the same ledger and original pass.
    A repeated ticket recovers its original receipt. A dispute needs human

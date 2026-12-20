@@ -1,4 +1,4 @@
-"""Local caretaker operations, independent of network availability."""
+"""Local operator operations, independent of network availability."""
 
 import secrets
 from collections.abc import Callable
@@ -31,7 +31,7 @@ class Desk:
         self.active = active
         self._clock = clock
         self._secret = secrets.token_urlsafe(32)
-        self._until = clock() + 900
+        self._until = clock() + 7200
 
     @property
     def local_token(self) -> str:
@@ -46,7 +46,7 @@ class Desk:
             or self._clock() >= self._until
             or (write and action.confirmed is not True)
         ):
-            raise PermissionError("Caretaker confirmation required")
+            raise PermissionError("Operator confirmation required")
 
     def walk_in_available(self, action: Action) -> bool:
         self._check(action)

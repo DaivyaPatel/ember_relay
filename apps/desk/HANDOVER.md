@@ -1,6 +1,6 @@
 # Changing operators
 
-Use one approved shift, one dispatch allocation (R1) and one desk walk-in
+Use one approved shift, one dispatch allocation (R1) and one local job
 record (W1). The outgoing and incoming operators should compare notes
 before transferring responsibility. Keep names, QR images, tickets, keys
 and session data out of the notes.
@@ -18,20 +18,20 @@ from ember_desk.handover import DispatchRecord, summarize
 record = DispatchRecord(row["digest"], row["ticket"], row["phase"])
 control_view = summarize(record)
 local_view = summarize(record, desk=desk, action=action,
-                       reported_dispute=caretaker_flag)
+                       reported_dispute=operator_flag)
 ```
 
-Supply a current caretaker action. Pass None for the record if dispatch
+Supply a current operator action. Pass None for the record if dispatch
 cannot be checked. Omit desk and action if the ledger is unavailable.
 On read failure stop, preserve the file and use the control view only.
 Compare snapshots taken close together and refresh after reconnect.
 
 | Evidence | Next operator's action |
 | --- | --- |
-| Reserved or issued | Preserve the commitment even without an arrival. |
+| Reserved or issued | Preserve the commitment even without a transfer. |
 | Confirmed with local receipt pending | A phone may have delivered it. Let the desk retry the original receipt. |
 | Reconciliation due after acknowledgement | Wait for the second sync before closing the handover. |
-| Dispute or inconsistent records | Hold for control and caretaker review. Carry verbal disputes forward explicitly. |
+| Dispute or inconsistent records | Hold for control and operator review. Carry verbal disputes forward explicitly. |
 | Unknown (None) | Obtain the missing evidence. Only the desk ledger can establish W1, local R1 recording and its queue. |
 
 These flags can overlap. Never add them up or infer vacancies. Record the
@@ -47,7 +47,7 @@ private notes. Sign out and issue a separate incoming session.
    secures the device and database if recovered. Revoke sessions and retire
    compromised signing keys. Cloud closure cannot disable an offline verifier.
 3. Compare dispatch commitments, returned receipts, team reports and
-   caretaker notes. Escalate missing W1 or R1 evidence to the site lead.
+   operator notes. Escalate missing W1 or R1 evidence to the site lead.
    Keep human assistance available. Never recreate an empty ledger for the
    same manifest. The prototype cannot detect such a manual reset.
 4. Resume only after the lead resolves or explicitly accounts for each

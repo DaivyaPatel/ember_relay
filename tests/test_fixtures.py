@@ -12,9 +12,9 @@ from tools.fixtures import VECTORS, Clock, trial
 
 def test_repeatable_business_fields(tmp_path: Path) -> None:
     with (
-        trial("winter-01", root=tmp_path, mode="test") as first,
-        trial("winter-01", root=tmp_path, mode="test") as second,
-        trial("winter-02", root=tmp_path, mode="test") as other,
+        trial("thermal-01", root=tmp_path, mode="test") as first,
+        trial("thermal-01", root=tmp_path, mode="test") as second,
+        trial("thermal-02", root=tmp_path, mode="test") as other,
     ):
         assert first.manifest == second.manifest
         assert first.manifest.digest != other.manifest.digest

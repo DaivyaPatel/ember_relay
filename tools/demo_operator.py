@@ -75,7 +75,7 @@ def issue(table: Any, expected: dict[str, str], role: str, team: str) -> str:
             team=team,
             actorRole=role,
             digest=expected["digest"],
-            expires=int(time.time()) + (60 if role == "desk" else 900),
+            expires=int(time.time()) + (60 if role == "desk" else 7200),
         ),
         ConditionExpression="attribute_not_exists(pk)",
     )
@@ -130,7 +130,7 @@ def main() -> None:
             ("delivery", "A"),
         ):
             print(role, team, issue(table, expected, role, team))
-        print("Private demo sessions expire in 15 minutes.")
+        print("Private demo sessions expire in 2 hours.")
     if args.action == "ready":
         if (
             input("Confirm the matching Pi desk is online and staffed. Type READY: ")

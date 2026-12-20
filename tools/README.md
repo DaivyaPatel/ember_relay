@@ -20,7 +20,7 @@ without launching. Elapsed seconds include cleanup. Each invocation ends
 its Windows job or POSIX process group, including background children
 after normal exit. Avoid commands that detach from their process group.
 
-Use `tools.fixtures.trial("winter-01", root=tmp_path, mode="test")` as a
+Use `tools.fixtures.trial("thermal-01", root=tmp_path, mode="test")` as a
 context manager in tests. Close SQLite connections before exiting. Each run
 creates a fresh pair of databases with matching shift metadata. Pass a
 `Clock` to control elapsed time without sleeping. Deployment modes and

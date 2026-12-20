@@ -28,7 +28,9 @@ def test_local_only(tmp_path: Path) -> None:
     ):
         with pytest.raises(PermissionError):
             desk.walk_in(bad)
-    now = 900
+    now = 7199
+    assert desk.walk_in_available(action)
+    now = 7200
     with pytest.raises(PermissionError):
         desk.walk_in(action)
     desk = Desk(p, a)

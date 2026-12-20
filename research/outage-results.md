@@ -8,8 +8,8 @@ physical devices, carriers, operators or AWS endpoints in the experiment.
 The simulation checked whether the relay could bypass a scheduled wait.
 The desk committed at about 30 seconds and regained its simulated link at
 120 seconds. That design leaves about 90 seconds for relay to get ahead.
-Do not use the observed difference to predict field latency, human outcomes
-or shelter capacity.
+Do not use the observed difference to predict field latency, operator response times
+or instrument throughput.
 
 | Pair | Synthetic desk-only delay | Synthetic phone relay delay | Seconds saved |
 |---|---|---|---|
@@ -46,8 +46,8 @@ row are relative to its cut. S is the observer receiving the committed desk
 result. F is the first matching visible ARRIVED heading sampled after a
 verified database read. R is the actual restore action. Desk ack records
 the response separately. Each scheduled R was 120 seconds. A tie at R
-does not count as early. All eleven runs ended with one rescue visit,
-zero walk-ins, one cloud arrival, no pending receipt and a reconciled desk.
+does not count as early. All eleven runs ended with one remote job,
+zero local jobs, one cloud arrival, no pending receipt and a reconciled desk.
 Both links down was a recovery check outside the five pairs.
 
 The phone path was available for both members of each pair, used only for

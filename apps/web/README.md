@@ -1,4 +1,4 @@
-# Night shift interfaces
+# Optional acquisition control interfaces
 
 Run `npm ci --ignore-scripts`, `npm run build:shift` and `npm run test:shift`
 from the checkout with Chrome installed. The test runs headless using
@@ -15,10 +15,10 @@ does not expose these routes. Never use the optical sample as a live pass.
 1. Dispatch opens its own session and requests R1. Reopen the same tab
    and sign in as the same actor after a lost response. Only the scoped
    request UUID persists in session storage. Keep that tab until resolved.
-2. The rescue worker signs in with the team's relay grant and opens the
+2. The relay operator signs in with the team's relay grant and opens the
    team pass before travelling. Keep the displayed page open during an
    outage. Reloading requires connectivity and an authorized session.
-3. The caretaker follows the [local desk guide](../desk/README.md).
+3. The operator follows the [local desk guide](../desk/README.md).
    The scanner reads one frame per action. Camera denial has a photo
    fallback. Escape cancels preview, and only confirmation writes a visit.
 4. Scan the original receipt with the relay phone. If delivery is uncertain,
@@ -34,8 +34,8 @@ English is the default. Hindi wording is a draft pending fluent review.
 
 This optical test recognizes only the two signed examples in
 `tests/vectors/handoff.json`. Both codes are available before scanning.
-Matching a sample does not validate a live reservation, record a visit or
-generate an arrival receipt.
+Matching a sample does not validate a live reservation, record a job or
+generate a transfer receipt.
 
 From the repository root run `npm ci`, then `npm run build:scan`. Open
 `apps/web/dist/scan.html` locally in Chrome on the laptop. The single file
@@ -72,7 +72,7 @@ does not count as a webcam attempt.
 For a physical scan, show one code and its full white border. Tilt away
 from reflections, increase brightness if dim and adjust the distance until
 the image is in focus. Retry once. If the code still fails or the reference
-is disputed, ask the caretaker for manual review and contact control.
+is disputed, ask the operator for manual review and contact control.
 Never infer an admission or a vacancy from a failed scan.
 
 Record each direction separately. Note the display diagonal, brightness
@@ -99,7 +99,7 @@ carries the temporary session and pass. Never redirect it to logs.
 
 Chrome allows only the local page, shift.js, availability, walk-in,
 preview and confirm requests. The test uses Tab, keyboard text entry
-and Enter, checks focus outlines, accepts the walk-in prompt and checks
+and Enter, checks focus outlines, accepts the local job prompt and checks
 a 320 CSS pixel viewport at double pixel density. It records W1, previews
 and confirms R1, recovers the same receipt and decodes its image in memory.
 Control changes from issued to arrived while the desk still has a pending

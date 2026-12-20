@@ -1,10 +1,11 @@
 # Ember Relay credits and release checklist
 
+The terminal archive includes python-qrcode 8.2 (BSD license). The wheel metadata and license travel with the archive. E1 uses cryptography and the Python standard library. Browser tests use Playwright and ZXing WASM.
+
 ## Suggested disclosure for the writeup
 
 OpenAI ChatGPT and Codex assisted with planning, implementation, test design,
-debugging, Hindi interface drafts and documentation. A supplied winter
-shelter research brief and local Python experiment informed the problem
+debugging, Hindi interface drafts and documentation. A supplied research brief and local Python experiment informed the problem
 framing and comparison design. The project uses synthetic records.
 The AWS deployment demonstrated the authenticated health endpoint.
 The reservation, receipt and outage results were measured locally using

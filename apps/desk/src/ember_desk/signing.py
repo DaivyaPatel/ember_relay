@@ -1,4 +1,4 @@
-"""Sign caretaker receipts locally with a provisioned P-256 key."""
+"""Sign operator receipts locally with a provisioned P-256 key."""
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec

@@ -142,7 +142,7 @@ try {
       buffer: Buffer.from(url.split(",")[1], "base64"),
     });
   const dispatch = await open("dispatch");
-  await button(dispatch, "Request rescue place").dblclick();
+  await button(dispatch, "Reserve acquisition slot").dblclick();
   await see(dispatch, "Response unknown");
   await dispatch.reload();
   await login(dispatch, "dispatch");
@@ -166,11 +166,11 @@ try {
     await desk.locator("summary").click();
     await desk.locator("textarea").fill(sample);
     await button(desk, "Check code").click();
-    await see(desk, "Cannot verify. Assist");
-    assert.equal(await button(desk, "Confirm arrival").count(), 0);
+    await see(desk, "Cannot verify. Check");
+    assert.equal(await button(desk, "Confirm transfer").count(), 0);
     assert.equal(posts, 0);
   }
-  await button(desk, "Record walk-in").click();
+  await button(desk, "Record local job").click();
   await see(desk, "already recorded");
   await photo(desk, passImage);
   await see(desk, "Preview only");
@@ -193,7 +193,7 @@ try {
   await desk.keyboard.press("Escape");
   assert.equal(posts, 0);
   await photo(desk, passImage);
-  await button(desk, "Confirm arrival").dblclick();
+  await button(desk, "Confirm transfer").dblclick();
   await desk.locator(".qr").waitFor();
   assert.equal(posts, 1);
   const original = await desk.locator(".qr").getAttribute("src");
@@ -205,7 +205,7 @@ try {
   await see(desk, "Delivery pending");
   const control = await open("control");
   await see(control, "Awaiting receipt");
-  await see(control, "Keep the place held");
+  await see(control, "Keep the slot held");
   down = true;
   await keyboard(control).activate(button(control, "Refresh"));
   await see(control, "previous information");
@@ -220,12 +220,12 @@ try {
   await keyboard(phone).activate(button(phone, "Send receipt"));
   await see(phone, "Delivery unknown");
   await keyboard(phone).activate(button(phone, "Send receipt"));
-  await see(phone, "Cloud confirmed arrival");
+  await see(phone, "Cloud confirmed transfer");
   down = false;
   await keyboard(control).activate(button(control, "Refresh"));
-  await see(control, "Cloud confirmed arrival");
+  await see(control, "Cloud confirmed transfer");
   assert.equal(
-    await control.getByText("Keep the place held", { exact: false }).count(),
+    await control.getByText("Keep the slot held", { exact: false }).count(),
     0,
   );
   for (const page of [dispatch, phone, desk, control]) {

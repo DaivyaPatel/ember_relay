@@ -36,7 +36,10 @@ def test_permissions(role: str, allowed: set[str]) -> None:
         for bad, url in (("", origin), (token, origin + ".wrong")):
             with pytest.raises(PermissionError):
                 sessions.authorize(bad, url, operation)
-    now += 60 if role == "desk" else 900
+    now += 59 if role == "desk" else 7199
+    for operation in allowed:
+        assert sessions.authorize(token, origin, operation) == actor
+    now += 1
     for operation in allowed:
         with pytest.raises(PermissionError):
             sessions.authorize(token, origin, operation)

@@ -53,13 +53,13 @@ uses intercepted HTTP to test rendering and actions independently.
 | --- | --- | --- |
 | Altered signature, signed wrong site, prior shift | Review without admission | Preview and direct confirmation returned review with zero visits and zero receipts. The review screen directs assistance and offers no confirmation. |
 | Wrong origin, missing grant, expired session or no explicit confirmation | No write | Permission checks denied the attempts. Ledger remained available for the authorized action. |
-| Eight competing walk-ins | One W1 visit only | One recorded and seven occupied. No R1 entry or receipt. Browser showed already recorded. |
+| Eight competing local jobs | One W1 visit only | One recorded and seven occupied. No R1 entry or receipt. Browser showed already recorded. |
 | Process exit after commit before display | Recover original evidence | Windows child exited. Reopened desk returned existing and identical receipt. Browser reload offered original receipt with delivery pending. |
 | Dropped claim response | Reuse scoped request | Browser reload reused the same UUID. Emulated retries returned the stored ticket. |
 | Dropped relay response | Display uncertainty until matching acknowledgement | Browser showed delivery unknown then cloud confirmed on retry. Replayed valid evidence kept its original acknowledgement. |
 | Desk offline during phone success | Desk remains pending until matching response | Manual desk retry recovered the same timestamp and cleared pending. A timed-out and a mismatched reply had left it pending. |
-| Background delivery blocked during walk-in | No SQLite lock across upload | W1 committed during the pause. Phone and manual delivery converged on one acknowledgement before delayed delivery returned. |
-| Valid walk-in followed by rescue arrival | One visit per slot | Independent local query found one W1 and one R1, with only one pending A1. |
+| Background delivery blocked during local processing | No SQLite lock across upload | W1 committed during the pause. Phone and manual delivery converged on one acknowledgement before delayed delivery returned. |
+| Valid local job followed by remote job | One job per slot | Independent local query found one W1 and one R1, with only one pending A1. |
 
 No unauthorized visit or arrival was observed in these cases.
 

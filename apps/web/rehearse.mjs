@@ -86,7 +86,7 @@ try {
     assert.equal(snapshot.delivery, delivery);
     if (op === "restore")
       await page
-        .getByText("Cloud confirmed arrival", { exact: false })
+        .getByText("Cloud confirmed transfer", { exact: false })
         .first()
         .waitFor({ timeout: 20000 });
     if (process.argv.includes("--draft")) {
@@ -112,7 +112,7 @@ try {
   await tabTo(page.locator("input[type=password]"));
   await page.keyboard.insertText(secret);
   await key("Enter");
-  await activate(button("Record walk-in"));
+  await activate(button("Record local job"));
   await see("W1 already recorded");
   async function paste() {
     await activate(page.locator("summary"));
@@ -123,8 +123,8 @@ try {
   await paste();
   await see("Preview only");
   await frame(
-    "One place stays held",
-    "W1 records a walk-in. The signed rescue pass is still only a preview.",
+    "One slot stays held",
+    "W1 records a local job. The signed acquisition permit is still only a preview.",
     ["W1"],
     "ISSUED",
     "none",
@@ -145,7 +145,7 @@ try {
     ),
     "overflow at 320 CSS pixels",
   );
-  await activate(button("Confirm arrival"));
+  await activate(button("Confirm transfer"));
   await cdp.send("Emulation.clearDeviceMetricsOverride");
   const qr = page.locator(".qr");
   await qr.waitFor();
@@ -153,7 +153,7 @@ try {
   const original = await qr.getAttribute("src");
   await frame(
     "The desk records the arrival",
-    "The caretaker confirms R1. SQLite stores the visit and receipt together.",
+    "The operator confirms R1. SQLite stores the job and receipt together.",
     ["R1", "W1"],
     "ISSUED",
     "pending",
@@ -163,7 +163,7 @@ try {
   await see("Already recorded");
   await frame(
     "The same pass returns",
-    "A duplicate offers the original receipt. It cannot create a second visit.",
+    "A duplicate offers the original receipt. It cannot create a second job.",
     ["R1", "W1"],
     "ISSUED",
     "pending",

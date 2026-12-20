@@ -1,4 +1,4 @@
-"""Start a single offline caretaker desk from trusted local files."""
+"""Start a single offline operator desk from trusted local files."""
 
 import argparse
 import getpass
@@ -215,7 +215,7 @@ def main() -> None:
             ),
         )
     app = create_app(Rescue(desk, trust.cloud_spki, trust.desk_spki, signer), box)
-    print("Caretaker session (15 minutes):", desk.local_token)
+    print("Operator session (2 hours):", desk.local_token)
     worker = Thread(target=box.run, args=(stop,), daemon=True) if box else None
     if worker:
         worker.start()

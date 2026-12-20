@@ -93,7 +93,7 @@ try {
       (n) =>
         document.querySelectorAll(".events").length === 11 &&
         Array.from(document.querySelectorAll("section h2")).filter(
-          (h) => h.textContent === "Cloud confirmed arrival",
+          (h) => h.textContent === "Cloud confirmed transfer",
         ).length === n,
       expected.size,
       { timeout: 3000 },
@@ -102,7 +102,7 @@ try {
       Array.from(document.querySelectorAll("section"))
         .filter(
           (s) =>
-            s.querySelector("h2")?.textContent === "Cloud confirmed arrival" &&
+            s.querySelector("h2")?.textContent === "Cloud confirmed transfer" &&
             s.checkVisibility(),
         )
         .map((s) => s.querySelector("small").textContent),

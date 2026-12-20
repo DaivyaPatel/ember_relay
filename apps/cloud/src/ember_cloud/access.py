@@ -79,7 +79,7 @@ class Sessions:
         ):
             raise ValueError("Invalid enrollment")
         token = secrets.token_urlsafe(32)
-        ttl = 60 if principal.role == "desk" else 900
+        ttl = 60 if principal.role == "desk" else 7200
         self.store.db.put_item(
             TableName=self.store.table,
             Item=session_key(token)

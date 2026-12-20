@@ -165,7 +165,7 @@ def test_resigned_handoff_across_verifiers(
 def _check_local_visits(
     tmp_path: Path, passes: list[HandoffId], conflicting: HandoffId
 ) -> None:
-    # Local evidence only. Model one explicit caretaker decision followed by retries.
+    # Local evidence only. Model one explicit operator decision followed by retries.
     path = tmp_path / "visits.db"
     with closing(sqlite3.connect(path)) as db:
         db.execute(

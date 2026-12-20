@@ -6,17 +6,17 @@ const labels = {
   review:"Cannot verify this pass. Ask dispatch to check it.",
   check_desk:"Desk needs review. Check the record before retrying.",
   contact_control:"Conflicting record. Contact control. No receipt shown.",
-  ready:"Pass verified. Confirm only after arrival.",
+  ready:"Pass verified. Confirm only after transfer.",
   already_recorded:"Already recorded. Check with the team before recovering a receipt.",
   existing:"Original receipt recovered.",
-  recorded:"Visit recorded.",
+  recorded:"Job recorded.",
   occupied:"W1 already recorded. Check with control."
 };
 let revision=0;
 function clearView() {
   revision++;
   record.disabled=walk.disabled=true;
-  record.textContent="Confirm arrival";
+  record.textContent="Confirm transfer";
   result.textContent="Check the local desk or preview a pass.";
 }
 key.oninput=code.oninput=clearView;
@@ -36,7 +36,7 @@ async function send(operation,write=false) {
     if(current!==revision)return;
     if(typeof data.walk_in_available==="boolean"){
       walk.disabled=!data.walk_in_available;
-      result.textContent=walk.disabled?labels.occupied:"Desk ready locally. W1 has no recorded visit. Network status unknown.";
+      result.textContent=walk.disabled?labels.occupied:"Desk ready locally. W1 has no recorded job. Network status unknown.";
       return;
     }
     if(operation==="preview" && ["ready","already_recorded"].includes(data.state)){
@@ -50,5 +50,5 @@ async function send(operation,write=false) {
 }
 byId("check").onclick=()=>send("availability");
 byId("preview").onclick=()=>send("preview");
-walk.onclick=()=>{if(window.confirm("Record this walk-in at W1?"))send("walk-in",true)};
+walk.onclick=()=>{if(window.confirm("Record this local job at W1?"))send("walk-in",true)};
 record.onclick=()=>send("confirm",true);
