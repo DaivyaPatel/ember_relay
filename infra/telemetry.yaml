@@ -1,0 +1,67 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Ember Relay optical telemetry receiver for one enrolled instrument
+Parameters:
+  NodePublic:
+    Type: String
+    Description: Base64 of the instrument's P-256 public DER
+    AllowedPattern: '[A-Za-z0-9+/]{122}=='
+Resources:
+  Frames:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      OnDemandThroughput:
+        MaxReadRequestUnits: 10
+        MaxWriteRequestUnits: 10
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+  Gateway:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 7
+  Collector:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../dist/receiver.zip
+      Handler: relay.receiver.handler
+      Runtime: python3.13
+      Timeout: 8
+      MemorySize: 256
+      LoggingConfig:
+        LogGroup: !Ref Logs
+      Environment:
+        Variables:
+          FRAME_TABLE: !Ref Frames
+          NODE_PUBLIC: !Ref NodePublic
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt Frames.Arn
+      Events:
+        Page:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Gateway
+            Path: /
+            Method: GET
+        Ingest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Gateway
+            Path: /frames
+            Method: POST
+Outputs:
+  Origin:
+    Value: !Sub 'https://${Gateway}.execute-api.${AWS::Region}.${AWS::URLSuffix}'

@@ -90,7 +90,18 @@ def main() -> None:
     parser.add_argument("--home", type=Path, default=Path.home() / "ember-node")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
-    sub.add_parser("demo")
+    sub.add_parser("demo", help="Run an isolated integrity and replay test")
+    bench = sub.add_parser(
+        "bench", help="Display a synthetic QR and start a temporary phone receiver"
+    )
+    bench.add_argument(
+        "--bind", required=True, help="Laptop IPv4 address reachable by the phone"
+    )
+    bench.add_argument("--port", type=int, default=8787)
+    report = sub.add_parser(
+        "history", help="Inspect the persisted receiver and report missing sequences"
+    )
+    report.add_argument("--db", type=Path, default=Path("telemetry.sqlite"))
     for name in ("capture", "replay"):
         p = sub.add_parser(name)
         p.add_argument("origin", type=destination)
@@ -108,6 +119,35 @@ def main() -> None:
         from .lab import demonstrate
 
         demonstrate()
+        return
+    if args.cmd == "history":
+        from .storage import history
+
+        for line in history(args.db):
+            print(line)
+        return
+    if args.cmd == "bench":
+        from ipaddress import IPv4Address
+        from tempfile import TemporaryDirectory
+
+        from .lab import simulated
+
+        ip = IPv4Address(args.bind)
+        if ip.is_unspecified or ip.is_multicast or not ip.is_private:
+            raise ValueError("Choose a private interface address")
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            bench_key = ec.generate_private_key(ec.SECP256R1())
+            frame, token = capture(
+                root / "out.db", bench_key, int(time.time() * 1000), simulated()
+            )
+            print(
+                f"BENCH   synthetic trace   {frame.reference}   scan twice to test replay"
+            )
+            qr(f"http://{ip}:{args.port}/#" + token)
+            serve(
+                str(ip), args.port, root / "rx.db", public_bytes(bench_key.public_key())
+            )
         return
     root = args.home
     if args.cmd == "listen":

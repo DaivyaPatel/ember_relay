@@ -98,3 +98,19 @@ def test_receiver_aws(monkeypatch: pytest.MonkeyPatch) -> None:
         with pytest.raises(Collision):
             cloud_accept(table, replace(frame, timestamp=1100))
         assert table.scan()["Count"] == 1
+
+
+def test_delayed_frame_closes_gap(tmp_path: Path) -> None:
+    from relay.storage import history
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    db = tmp_path / "receive.db"
+    frames = [
+        capture(tmp_path / "send.db", key, 1000, (Reading(500, 4500, 30),))[0]
+        for _ in range(3)
+    ]
+    accept(db, frames[2])
+    assert "GAP   1..2" in history(db)[0]
+    accept(db, frames[0])
+    accept(db, frames[1])
+    assert len(history(db)) == 3 and all("GAP" not in line for line in history(db))

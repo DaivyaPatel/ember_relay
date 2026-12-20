@@ -22,7 +22,7 @@ def commands() -> list[list[str]]:
         [python, "-m", "ruff", "check", "."],
         [python, "-m", "ruff", "format", "--check", "."],
         [python, "-m", "mypy", "apps", "packages", "tests", "tools", "relay"],
-        [python, "-m", "pytest", "-q", "tests"],
+        [python, "-m", "pytest", "-p", "no:cacheprovider", "-q", "tests"],
         [npm, "run", "lint"],
         [npm, "run", "format:check"],
         [npm, "run", "typecheck"],

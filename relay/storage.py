@@ -84,3 +84,23 @@ def cloud_accept(table: Any, frame: Frame) -> tuple[bool, int]:
         if bytes(row["body"]) != frame.body():
             raise Collision from None
         return False, int(row["received"])
+
+
+def history(path: Path) -> list[str]:
+    """Report interior and leading gaps without guessing the last sequence sent."""
+    lines = []
+    last: dict[bytes, int] = {}
+    with closing(
+        sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)
+    ) as db:
+        for node, seq, size, received in db.execute(
+            "SELECT node,seq,length(body),received FROM inbox ORDER BY node,seq"
+        ):
+            expected = last.get(node, 0) + 1
+            if expected < seq:
+                lines.append(f"{node.hex()}   GAP   {expected}..{seq - 1}")
+            lines.append(
+                f"{node.hex()}   seq {seq}   {size} bytes   received {received} Unix seconds"
+            )
+            last[node] = seq
+    return lines or ["No frames stored"]

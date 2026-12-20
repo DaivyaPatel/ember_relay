@@ -27,6 +27,11 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build:shift
       - run: python -m tools.check
+      - run: python -m pip download --no-deps --require-hashes -r requirements/optical.lock -d .runtime/optical
+      - run: python -m tools.optical_build
+      - run: python dist/ember.pyz demo
+      - run: node apps/web/test-optical.mjs
+        if: runner.os == 'Linux'
       - run: npm run test:shift
         if: runner.os == 'Linux'
       - run: npm run build:scan
