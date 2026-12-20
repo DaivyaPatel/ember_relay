@@ -1,87 +1,292 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ember Relay · Optical telemetry</title>
-<style>
-*{box-sizing:border-box}
-body{margin:auto;max-width:550px;padding:26px 20px;background:#10191b;color:#f3f7f6;font:16px/1.45 system-ui,sans-serif}
-header,.pair,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header{padding:8px 0 22px;border-bottom:1px solid #405154;font-size:19px;font-weight:700}
-header b{color:#ffae63;margin-right:8px}
-small,.label,footer{font:12px/1.6 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;color:#a7c1bc}
-h1{letter-spacing:-.045em;line-height:1.1;font-size:clamp(32px,9vw,46px);margin:10px 0}
-p{color:#c0d0d0}
-main{padding-top:30px}
-section{background:#1a292c;border:1px solid #344749;border-radius:18px;margin:24px 0 16px;padding:20px}
-strong{display:block;font-size:25px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-canvas{width:100%;height:auto;margin:20px 0 8px}
-button{border:0;width:100%;padding:17px;border-radius:12px;background:#ffb369;color:#1d1a17;font:700 17px system-ui;cursor:pointer}
-button:disabled{opacity:.6}
-button:focus-visible{outline:3px solid white;outline-offset:4px}
-footer{margin:26px 0;border-top:1px solid #344749;padding-top:16px}
-#state{color:#ffb369}
-.good #state{color:#7de3c1}
-code{color:#fff;overflow-wrap:anywhere}
-[hidden]{display:none}
-</style>
-<header><span><b>◢</b> Ember Relay</span><small>Optical / E1</small></header>
-<main>
-<div class="label" id="state">Receiver online</div>
-<h1 id="title">Waiting for a frame</h1>
-<p id="note" role="status">Scan the instrument QR with your phone’s camera and open the link on this receiver.</p>
-<section id="card" hidden>
-<div class="pair"><small>Signed by node</small><code id="node"></code></div>
-<canvas width="800" height="288" aria-label="Temperature in orange and CPU usage in green"></canvas>
-<div class="pair"><div><small style="color:#ffb369">Peak SoC</small><strong id="temp"></strong></div><div><small style="color:#7de3c1">Peak CPU</small><strong id="cpu"></strong></div><div><small>Samples</small><strong id="count"></strong></div></div>
-<p id="info"></p>
-<div class="pair"><small>Receipt</small><code id="ref"></code></div>
-</section>
-<button id="send" hidden>Deliver frame →</button>
-<footer><span>Instrument → phone → receiver</span><span>P-256</span></footer>
-</main>
-<script>
-const el=id=>document.getElementById(id),send=el("send"),token=location.hash.slice(1);
-function text(id,value){el(id).textContent=value}
-function status(state,title,note){text("state",state);text("title",title);text("note",note)}
-function chart(rows){
- const ctx=document.querySelector("canvas").getContext("2d");
- ctx.clearRect(0,0,800,288);
- for(const [j,color] of [[1,"#ffb369"],[2,"#7de3c1"]]){
-  const xs=rows.map(r=>r[j]),lo=j===1?Math.min(...xs)-25:0,hi=j===1?Math.max(...xs)+25:100;
-  const top=j===1?8:158;
-  ctx.strokeStyle="#395053";ctx.lineWidth=2;
-  for(let y=0;y<=120;y+=60){ctx.beginPath();ctx.moveTo(0,top+y);ctx.lineTo(800,top+y);ctx.stroke()}
-  ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=5;ctx.beginPath();
-  xs.forEach((v,i)=>{const x=8+784*(rows[i][0]-rows[0][0])/(rows.at(-1)[0]-rows[0][0]||1),y=top+120*(hi-v)/(hi-lo);ctx.lineTo(x,y);ctx.fillRect(x-6,y-6,12,12)});ctx.stroke()
- }
-}
-if(token){
- if(!/^[-_a-zA-Z0-9]+\.[-_a-zA-Z0-9]+$/.test(token)||token.length>512){
-  status("Invalid packet","Scan again","The link is incomplete.")
- }else{
-  status("In transit","Frame on phone",token.length+" encoded characters. Keep this tab open until the receiver verifies the signature.");
-  send.hidden=false;
- }
-}
-send.onclick=async()=>{
- send.disabled=true;el("card").hidden=true;document.body.classList.remove("good");
- status("Transmitting","Checking signature","Waiting for the receiver to commit the frame.");
- try{
-  const r=await fetch("/frames",{method:"POST",body:token,credentials:"omit",redirect:"error",signal:AbortSignal.timeout(12000)});
-  const data=await r.json();
-  if(r.status===409){status("Sequence conflict","Delivery blocked","This sequence already holds different data. Check the instrument.");return}
-  if(r.status===400||r.status===413){status("Rejected","Frame rejected","Check the public key and rescan the original frame.");return}
-  if(!r.ok||!["stored","duplicate"].includes(data.state))throw Error();
-  const rows=data.samples;
-  text("node",data.node);text("ref",data.ref);text("temp",(Math.max(...rows.map(r=>r[1]))/100).toFixed(2)+" °C");
-  text("cpu",Math.max(...rows.map(r=>r[2]))+"%");text("count",rows.length);
-  text("info","Sequence "+data.seq+" · "+data.bytes+" bytes before signing · "+rows.at(-1)[0]+" ms capture");
-  chart(rows);el("card").hidden=false;document.body.classList.add("good");
-  status("Signature verified",data.state==="stored"?"Frame delivered":"Already delivered","First stored "+new Date(data.received*1000).toLocaleTimeString()+". One record for this sequence.");
-  send.textContent="Resend same frame";
- }catch{status("No acknowledgement","Delivery unknown","Reconnect and retry this frame. The receiver checks for duplicates.");send.textContent="Retry delivery"}
- finally{send.disabled=false}
-}
-</script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ember Relay · Optical telemetry</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 550px;
+      padding: 26px 20px;
+      background: #10191b;
+      color: #f3f7f6;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+    }
+    header,
+    .pair,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header {
+      padding: 8px 0 22px;
+      border-bottom: 1px solid #405154;
+      font-size: 19px;
+      font-weight: 700;
+    }
+    header b {
+      color: #ffae63;
+      margin-right: 8px;
+    }
+    small,
+    .label,
+    footer {
+      font:
+        12px/1.6 ui-monospace,
+        monospace;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #a7c1bc;
+    }
+    h1 {
+      letter-spacing: -0.045em;
+      line-height: 1.1;
+      font-size: clamp(32px, 9vw, 46px);
+      margin: 10px 0;
+    }
+    p {
+      color: #c0d0d0;
+    }
+    main {
+      padding-top: 30px;
+    }
+    section {
+      background: #1a292c;
+      border: 1px solid #344749;
+      border-radius: 18px;
+      margin: 24px 0 16px;
+      padding: 20px;
+    }
+    strong {
+      display: block;
+      font-size: 25px;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      margin: 20px 0 8px;
+    }
+    button {
+      border: 0;
+      width: 100%;
+      padding: 17px;
+      border-radius: 12px;
+      background: #ffb369;
+      color: #1d1a17;
+      font: 700 17px system-ui;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+    button:focus-visible {
+      outline: 3px solid white;
+      outline-offset: 4px;
+    }
+    footer {
+      margin: 26px 0;
+      border-top: 1px solid #344749;
+      padding-top: 16px;
+    }
+    #state {
+      color: #ffb369;
+    }
+    .good #state {
+      color: #7de3c1;
+    }
+    code {
+      color: #fff;
+      overflow-wrap: anywhere;
+    }
+    [hidden] {
+      display: none;
+    }
+  </style>
+  <header>
+    <span><b>◢</b> Ember Relay</span><small>Optical / E1</small>
+  </header>
+  <main>
+    <div class="label" id="state">Receiver online</div>
+    <h1 id="title">Waiting for a frame</h1>
+    <p id="note" role="status">
+      Scan the instrument QR with your phone’s camera and open the link on this
+      receiver.
+    </p>
+    <section id="card" hidden>
+      <div class="pair">
+        <small>Signed by node</small><code id="node"></code>
+      </div>
+      <canvas
+        width="800"
+        height="288"
+        aria-label="Temperature in orange and CPU usage in green"
+      ></canvas>
+      <div class="pair">
+        <div>
+          <small style="color: #ffb369">Peak SoC</small
+          ><strong id="temp"></strong>
+        </div>
+        <div>
+          <small style="color: #7de3c1">Peak CPU</small
+          ><strong id="cpu"></strong>
+        </div>
+        <div><small>Samples</small><strong id="count"></strong></div>
+      </div>
+      <p id="info"></p>
+      <div class="pair"><small>Receipt</small><code id="ref"></code></div>
+    </section>
+    <button id="send" hidden>Deliver frame →</button>
+    <footer>
+      <span>Instrument → phone → receiver</span><span>P-256</span>
+    </footer>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      send = el("send"),
+      token = location.hash.slice(1);
+    function text(id, value) {
+      el(id).textContent = value;
+    }
+    function status(state, title, note) {
+      text("state", state);
+      text("title", title);
+      text("note", note);
+    }
+    function chart(rows) {
+      const ctx = document.querySelector("canvas").getContext("2d");
+      ctx.clearRect(0, 0, 800, 288);
+      for (const [j, color] of [
+        [1, "#ffb369"],
+        [2, "#7de3c1"],
+      ]) {
+        const xs = rows.map((r) => r[j]),
+          lo = j === 1 ? Math.min(...xs) - 25 : 0,
+          hi = j === 1 ? Math.max(...xs) + 25 : 100;
+        const top = j === 1 ? 8 : 158;
+        ctx.strokeStyle = "#395053";
+        ctx.lineWidth = 2;
+        for (let y = 0; y <= 120; y += 60) {
+          ctx.beginPath();
+          ctx.moveTo(0, top + y);
+          ctx.lineTo(800, top + y);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = ctx.fillStyle = color;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        xs.forEach((v, i) => {
+          const x =
+              8 +
+              (784 * (rows[i][0] - rows[0][0])) /
+                (rows.at(-1)[0] - rows[0][0] || 1),
+            y = top + (120 * (hi - v)) / (hi - lo);
+          ctx.lineTo(x, y);
+          ctx.fillRect(x - 6, y - 6, 12, 12);
+        });
+        ctx.stroke();
+      }
+    }
+    if (token) {
+      if (
+        !/^[-_a-zA-Z0-9]+\.[-_a-zA-Z0-9]+$/.test(token) ||
+        token.length > 512
+      ) {
+        status("Invalid packet", "Scan again", "The link is incomplete.");
+      } else {
+        status(
+          "In transit",
+          "Frame on phone",
+          token.length +
+            " encoded characters. Keep this tab open until the receiver verifies the signature.",
+        );
+        send.hidden = false;
+      }
+    }
+    send.onclick = async () => {
+      send.disabled = true;
+      el("card").hidden = true;
+      document.body.classList.remove("good");
+      status(
+        "Transmitting",
+        "Checking signature",
+        "Waiting for the receiver to commit the frame.",
+      );
+      try {
+        const r = await fetch("/frames", {
+          method: "POST",
+          body: token,
+          credentials: "omit",
+          redirect: "error",
+          signal: AbortSignal.timeout(12000),
+        });
+        const data = await r.json();
+        if (r.status === 409) {
+          status(
+            "Sequence conflict",
+            "Delivery blocked",
+            "This sequence already holds different data. Check the instrument.",
+          );
+          return;
+        }
+        if (r.status === 400 || r.status === 413) {
+          status(
+            "Rejected",
+            "Frame rejected",
+            "Check the public key and rescan the original frame.",
+          );
+          return;
+        }
+        if (!r.ok || !["stored", "duplicate"].includes(data.state))
+          throw Error();
+        const rows = data.samples;
+        text("node", data.node);
+        text("ref", data.ref);
+        text(
+          "temp",
+          (Math.max(...rows.map((r) => r[1])) / 100).toFixed(2) + " °C",
+        );
+        text("cpu", Math.max(...rows.map((r) => r[2])) + "%");
+        text("count", rows.length);
+        text(
+          "info",
+          "Sequence " +
+            data.seq +
+            " · " +
+            data.bytes +
+            " bytes before signing · " +
+            rows.at(-1)[0] +
+            " ms capture",
+        );
+        chart(rows);
+        el("card").hidden = false;
+        document.body.classList.add("good");
+        status(
+          "Signature verified",
+          data.state === "stored" ? "Frame delivered" : "Already delivered",
+          "First stored " +
+            new Date(data.received * 1000).toLocaleTimeString() +
+            ". One record for this sequence.",
+        );
+        send.textContent = "Resend same frame";
+      } catch {
+        status(
+          "No acknowledgement",
+          "Delivery unknown",
+          "Reconnect and retry this frame. The receiver checks for duplicates.",
+        );
+        send.textContent = "Retry delivery";
+      } finally {
+        send.disabled = false;
+      }
+    };
+  </script>
 </html>

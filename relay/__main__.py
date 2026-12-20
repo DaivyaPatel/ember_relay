@@ -90,6 +90,7 @@ def main() -> None:
     parser.add_argument("--home", type=Path, default=Path.home() / "ember-node")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
+    sub.add_parser("demo")
     for name in ("capture", "replay"):
         p = sub.add_parser(name)
         p.add_argument("origin", type=destination)
@@ -103,6 +104,11 @@ def main() -> None:
     p.add_argument("--port", type=int, default=8787)
     p.add_argument("--db", type=Path, default=Path("telemetry.sqlite"))
     args = parser.parse_args()
+    if args.cmd == "demo":
+        from .lab import demonstrate
+
+        demonstrate()
+        return
     root = args.home
     if args.cmd == "listen":
         public = args.public.read_bytes()
