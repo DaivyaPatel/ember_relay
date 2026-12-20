@@ -6,7 +6,7 @@ A technician visits a winter air-quality station after its uplink goes down. Bef
 
 The current sensors measure **logger health**. Air quality and outdoor temperature are outside the scope of the prototype.
 
-[Run the lab](#run-the-terminal-lab) · [Hardware setup](#capture-a-physical-trace) · [Packet layout](#e1-on-the-wire) · [AWS receiver](#aws-receiver) · [Demo guide](research/walkthrough.md)
+[Project writeup](WRITEUP.md) · [Run the lab](#run-the-terminal-lab) · [Hardware setup](#capture-a-physical-trace) · [Packet layout](#e1-on-the-wire) · [AWS receiver](#aws-receiver) · [Demo guide](research/walkthrough.md)
 
 ## Measured on a Raspberry Pi 4
 
