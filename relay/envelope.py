@@ -1,4 +1,4 @@
-"""Bounded QR transport for signed pass and receipt bytes."""
+"""Bounded QR transport for signed instrument data."""
 
 import base64
 import re

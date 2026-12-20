@@ -2,35 +2,10 @@
   "name": "ember-relay",
   "private": true,
   "scripts": {
-    "build:shift": "node apps/web/build-shift.mjs",
-    "test:shift": "node apps/web/test-shift.mjs",
-    "build:scan": "node apps/web/build-scan.mjs",
-    "test:scan": "node apps/web/test-scan.mjs",
-    "lint": "eslint apps/web --max-warnings 0",
-    "format:check": "prettier --check .github/workflows apps/web tests/vectors eslint.config.mjs package.json tsconfig.json .prettierrc.json",
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "node --experimental-strip-types --test \"apps/web/tests/**/*.test.mts\""
+    "test": "node tests/test-optical.mjs"
   },
-  "engines": {
-    "node": "22.14.0",
-    "npm": "10.9.2"
-  },
-  "packageManager": "npm@10.9.2",
   "devDependencies": {
-    "@eslint/js": "10.0.1",
-    "@types/node": "22.20.8",
-    "@types/qrcode": "1.5.6",
-    "@types/react": "19.3.4",
-    "@types/react-dom": "19.3.0",
-    "esbuild": "0.28.2",
-    "eslint": "10.17.0",
     "playwright-core": "1.66.1",
-    "prettier": "3.10.3",
-    "qrcode": "1.5.4",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "typescript": "5.9.3",
-    "typescript-eslint": "8.76.0",
     "zxing-wasm": "3.1.9"
   }
 }

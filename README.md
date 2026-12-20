@@ -84,6 +84,16 @@ python dist/ember.pyz history
 
 Use `--home PATH` before the command for an existing instrument directory. History reports holes up to the highest received sequence. Deliver a missing frame later and the gap closes. The sender receives no automatic acknowledgement and retains the original signed frame.
 
+### Unattended capture on Linux
+
+Interactive capture prompts for the instrument passphrase. For a scheduled run, supply a single-line credential file through a service manager. Use a regular file owned by the service user with mode 0400 or 0600. Keep it outside the repository and separate from the encrypted signing key. The flag takes a path. Never put the passphrase itself on the command line.
+
+```sh
+python3 ember.pyz capture http://192.168.1.42:8787 --passphrase-file /run/credentials/ember.service/instrument
+```
+
+This records one batch and prints its QR to standard output. A scheduled run still needs a display or later replay for optical delivery. Anyone able to read both the credential and key can sign as the instrument. File mode checks require POSIX. On Windows use the interactive prompt.
+
 ## E1 on the wire
 
 | Big-endian field | Bytes | Meaning |
@@ -128,10 +138,13 @@ python -m pytest -q tests/test_telemetry.py::test_receiver_aws
 
 [Deployment and teardown](infra/telemetry.md) · [Storage implementation](relay/storage.py) · [Telemetry tests](tests/test_telemetry.py)
 
+## Reproducible optical checks
+
+The [test record](research/optical-results.md) separates one physical delivery from 24 software decodes. The [browser harness](tests/test-optical.mjs) renders QR modules, decodes them using ZXing and exercises an offline retry against a temporary receiver. The receiver pins **one instrument public key per instance**. Serving a fleet would require a trusted enrollment registry and a key rotation policy.
+
 ## Implementation and checks
 
 - [Packet format](relay/packet.py), [durable storage](relay/storage.py), [receiver](relay/receiver.py), [phone UI](relay/courier.html)
 - [AWS deployment](infra/telemetry.md) uses API Gateway, Lambda and conditional DynamoDB writes.
-- [Optional acquisition control](apps/web/README.md) uses separate signed permits and receipts for supervised jobs. It is independent of E1 delivery.
-- Run `python -m tools.check` for repository checks. With Node 22, Chrome and `npm ci`, run `node apps/web/test-optical.mjs` after building the archive. It decodes rendered terminal modules and checks browser retry and replay.
+- Run `python -m tools.check` for repository checks. With Node 22, Chrome and `npm ci`, run `npm test` after building the archive. It decodes rendered terminal modules and checks browser retry and replay.
 - [Credits](ATTRIBUTION.md) · [Operator trial](research/operator-scoring.md)

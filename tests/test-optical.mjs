@@ -1,10 +1,11 @@
-import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { spawn, execFileSync } from "node:child_process";
+import { readFile, mkdir } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { prepareZXingModule, readBarcodes } from "zxing-wasm/reader";
-import { resolve, delimiter } from "node:path";
+import { resolve } from "node:path";
+await mkdir(".runtime", { recursive: true });
 const child = spawn(
   process.env.TRIAL_PYTHON || "python",
   ["tests/optical_fixture.py"],
@@ -13,7 +14,7 @@ const child = spawn(
     env: {
       ...process.env,
       PYTHONIOENCODING: "utf-8",
-      PYTHONPATH: [resolve("dist/ember.pyz"), resolve(".")].join(delimiter),
+      PYTHONPATH: resolve("dist/ember.pyz"),
     },
   },
 );
@@ -49,21 +50,46 @@ try {
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   page.setDefaultTimeout(6000);
-  const png = await page.evaluate(
-    ({ grid, width }) => {
-      const c = document.createElement("canvas");
-      c.width = c.height = width * 6;
-      const ctx = c.getContext("2d");
-      grid.forEach((row, y) =>
-        row.forEach((v, x) => {
-          ctx.fillStyle = v ? "black" : "white";
-          ctx.fillRect(x * 6, y * 6, 6, 6);
-        }),
-      );
-      return c.toDataURL().split(",")[1];
+  const cases = execFileSync(
+    process.env.TRIAL_PYTHON || "python",
+    ["tests/qr_cases.py"],
+    {
+      encoding: "utf8",
+      env: { ...process.env, PYTHONPATH: resolve("dist/ember.pyz") },
     },
-    { grid, width },
-  );
+  )
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const render = (grid, width, scale) =>
+    page.evaluate(
+      ({ grid, width, scale }) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = width * scale;
+        const ctx = c.getContext("2d");
+        grid.forEach((row, y) =>
+          row.forEach((v, x) => {
+            ctx.fillStyle = v ? "black" : "white";
+            ctx.fillRect(x * scale, y * scale, scale, scale);
+          }),
+        );
+        return c.toDataURL().split(",")[1];
+      },
+      { grid, width, scale },
+    );
+  for (const scale of [3, 5, 8]) {
+    let ok = 0;
+    for (const [url, modules] of cases) {
+      const image = await render(modules, modules.length, scale);
+      const [decoded] = await readBarcodes(Buffer.from(image, "base64"), {
+        formats: ["QRCode"],
+      });
+      if (decoded?.text === url) ok++;
+    }
+    console.log(scale, "pixels/module", ok, "/", cases.length);
+    assert.equal(ok, 8);
+  }
+  const png = await render(grid, width, 6);
   const [code] = await readBarcodes(Buffer.from(png, "base64"), {
     formats: ["QRCode"],
   });

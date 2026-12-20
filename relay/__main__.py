@@ -106,6 +106,11 @@ def main() -> None:
         p = sub.add_parser(name)
         p.add_argument("origin", type=destination)
         if name == "capture":
+            p.add_argument(
+                "--passphrase-file",
+                type=Path,
+                help="Owner-only POSIX credential file for scheduled capture",
+            )
             p.add_argument("--count", type=int, default=8)
         else:
             p.add_argument("seq", type=int)
@@ -156,7 +161,7 @@ def main() -> None:
         serve(args.bind, args.port, args.db, public)
         return
     if args.cmd == "init":
-        from ember_desk.provision import provision
+        from .keys import provision
 
         password = getpass.getpass("New instrument passphrase: ")
         if not password.strip() or getpass.getpass("Repeat: ") != password:
@@ -169,10 +174,13 @@ def main() -> None:
     public = (root / "desk.der").read_bytes()
     path = root / "telemetry.sqlite"
     if args.cmd == "capture":
-        from ember_desk.provision import _read
+        from .keys import passphrase_file, read_key
 
         key = serialization.load_pem_private_key(
-            _read(root / "keys"), getpass.getpass("Instrument passphrase: ").encode()
+            read_key(root / "keys"),
+            passphrase_file(args.passphrase_file)
+            if args.passphrase_file is not None
+            else getpass.getpass("Instrument passphrase: ").encode(),
         )
         if (
             not isinstance(key, ec.EllipticCurvePrivateKey)
