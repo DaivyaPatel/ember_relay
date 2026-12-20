@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from ember_protocol import encode_envelope, verify_envelope
+
+from .envelope import encode_envelope, verify_envelope
 
 HEADER = struct.Struct(">2s8sQQB")
 SAMPLE = struct.Struct(">HhB")

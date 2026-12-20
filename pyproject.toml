@@ -1,21 +1,9 @@
 [tool.pytest.ini_options]
-addopts = "--strict-config --strict-markers"
-filterwarnings = ["error"]
-testpaths = ["tests"]
-pythonpath = ["apps/cloud/src", "apps/desk/src", "packages/protocol/src"]
+testpaths=["tests"]
+filterwarnings=["error"]
 
 [tool.mypy]
-exclude = ["(^|/)(build|dist|node_modules|docs|\\.runtime|\\.venv)/"]
-mypy_path = "apps/cloud/src,apps/desk/src,packages/protocol/src"
-strict = true
-
-[[tool.mypy.overrides]]
-module = ["fastapi", "fastapi.*", "starlette.concurrency", "uvicorn"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["botocore.auth", "botocore.awsrequest", "botocore.exceptions", "botocore.session"]
-ignore_missing_imports = true
+strict=true
 
 [tool.ruff]
 target-version = "py313"

@@ -15,9 +15,7 @@ def add(out: ZipFile, name: str, data: bytes) -> None:
 def build(wheels: Path, linux: Path | None) -> Path:
     dest = Path("dist/receiver.zip" if linux else "dist/ember.pyz")
     dest.parent.mkdir(exist_ok=True)
-    sources = ["packages/protocol/src/ember_protocol", "relay"]
-    if not linux:
-        sources.append("apps/desk/src/ember_desk")
+    sources = ["relay"]
     with ZipFile(dest, "w") as out:
         for src in sources:
             for file in sorted(Path(src).glob("*.py")):

@@ -38,7 +38,7 @@ Sequence numbers also expose gaps. If batches 1 and 3 arrive, the receiver's his
 
 ## AWS architecture
 
-The AWS SAM template defines an API Gateway HTTP API, a Python Lambda function and a DynamoDB table. Lambda runs the same verification code as the laptop receiver. DynamoDB accepts a new record only if its instrument and sequence key is unused. If two copies arrive at once, the second request reads the stored record and compares the full packet body before reporting a duplicate or conflict.
+Each receiver currently trusts one enrolled instrument public key. The AWS SAM template defines an API Gateway HTTP API, a Python Lambda function and a DynamoDB table. Lambda runs the same verification code as the laptop receiver. DynamoDB accepts a new record only if its instrument and sequence key is unused. If two copies arrive at once, the second request reads the stored record and compares the full packet body before reporting a duplicate or conflict.
 
 We validated the template with AWS SAM CLI and tested the Lambda handler locally against emulated DynamoDB. The test confirmed that two deliveries produced one stored item and that a conflicting write was rejected.
 

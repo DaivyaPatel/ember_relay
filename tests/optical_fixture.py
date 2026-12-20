@@ -15,6 +15,8 @@ from relay.storage import capture
 
 
 def main() -> None:
+    if "ember.pyz" not in str(sys.modules["relay"].__file__):
+        raise RuntimeError("Build dist/ember.pyz first")
     with TemporaryDirectory() as tmp:
         key = ec.generate_private_key(ec.SECP256R1())
         public = public_bytes(key.public_key())
